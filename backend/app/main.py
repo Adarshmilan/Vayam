@@ -6,12 +6,14 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 from . import assistant, family, sharing
 from .ai import AIError, Sarvam
 from .auth import DB, User
 from .database import Settings, connect, initialize
-from .models import Nudge, now
+from .models import Nudge, Profile, now
 from .scheduler import worker
 
 
@@ -53,8 +55,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse(status_code=502, content={"detail": str(exc)})
 
     @app.get("/api/health")
-    def health():
-        return {"status": "ok"}
+    def health(db: DB):
+        try:
+            # Check the configured schema and table access without reading any profiles.
+            db.execute(select(Profile.id).limit(0)).close()
+        except SQLAlchemyError as error:
+            raise HTTPException(503, "Database unavailable") from error
+        return {"status": "ok", "database": db.get_bind().dialect.name}
 
     @app.post("/api/inbox/{nudge_id}/{action}", status_code=204)
     def act(

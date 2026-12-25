@@ -36,7 +36,10 @@ export function SignIn() {
       if (create) {
         const res = await client.auth.signUp({
           ...credentials,
-          options: { data: { name: String(fields.get('name')).trim() } },
+          options: {
+            data: { name: String(fields.get('name')).trim() },
+            emailRedirectTo: window.location.origin + '/',
+          },
         })
         if (res.error) throw res.error
         if (!res.data.session) setInfo('Check your email for a confirmation link, then sign in.')
@@ -70,7 +73,7 @@ export function SignIn() {
           Password
           <input
             required
-            minLength={8}
+            minLength={create ? 8 : undefined}
             type="password"
             name="password"
             autoComplete={create ? 'new-password' : 'current-password'}

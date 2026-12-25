@@ -48,9 +48,12 @@ A fresh copy runs without keys. Use the two `.env.example` files as templates. P
 | --- | --- |
 | Local examples | Default demo profiles and SQLite. Leave `SARVAM_API_KEY` empty for local rules and a small English/Hindi phrasebook. Browser dictation may contact the browser vendor after permission. Local playback depends on installed voices. |
 | Live Sarvam | Set `SARVAM_API_KEY` in `backend/.env` only. The same demo profiles now use paid speech, chat and translation APIs. See [data sent to Sarvam](backend/SARVAM.md). |
-| Signed-in users | In `backend/.env`, set `DEMO_MODE=false`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` and a separate `DATABASE_URL`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `frontend/.env.local`. Use Supabase email/password auth. Never put a secret or service role key in the frontend. |
+| Supabase Auth | In `backend/.env`, set `DEMO_MODE=false`, `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `frontend/.env.local` for the same project. With no explicit database URL, family data stays in `backend/vayam-auth.db`. |
+| Supabase Postgres | In **Connect**, copy the direct URI on an IPv6 network or the session pooler URI on IPv4. Replace the password placeholder with the URL-encoded database password and set `DATABASE_URL` in `backend/.env`. Restart Vayam. Changing databases does not migrate existing records. Keep the database URI and all secret keys out of the frontend. |
 
 See [backend setup](backend/README.md) for PostgreSQL, API routes and scheduling. Vayam creates the schema on a fresh database. Do not reuse the demo database for signed-in users.
+
+Open [the local health check](http://127.0.0.1:5173/api/health) to confirm the running backend can query the profiles table. With Supabase Postgres, the response should report `"database": "postgresql"`. Look for the tables under the `vayam` schema in the Supabase Table Editor.
 
 ## Source map
 

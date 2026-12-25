@@ -36,6 +36,10 @@ class Settings(BaseSettings):
             and self.supabase_anon_key
         ):
             raise ValueError("Set SUPABASE_URL (HTTPS) and SUPABASE_ANON_KEY for hosted auth")
+        elif "database_url" not in self.model_fields_set:
+            # A project URL and publishable key enable Auth independently of
+            # PostgreSQL. Never open a demo database for a signed-in account.
+            self.database_url = "sqlite:///./vayam-auth.db"
         return self
 
 
@@ -54,6 +58,13 @@ def connect(settings: Settings) -> Engine:
 
     if url.get_backend_name() != "postgresql":
         raise ValueError("Use SQLite or PostgreSQL for DATABASE_URL")
+    # Dashboard connection strings can omit sslmode. Preserve stronger settings.
+    if (
+        url.host
+        and url.host.endswith((".supabase.co", ".pooler.supabase.com"))
+        and url.query.get("sslmode") not in ("verify-ca", "verify-full")
+    ):
+        url = url.update_query_dict({"sslmode": "require"})
     return create_engine(
         url.set(drivername="postgresql+psycopg"),
         execution_options={"schema_translate_map": {None: "vayam"}},

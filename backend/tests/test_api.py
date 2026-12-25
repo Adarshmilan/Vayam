@@ -55,6 +55,7 @@ async def api(app):
 
 
 async def test_demo_start(api):
+    assert await api("health") == {"status": "ok", "database": "sqlite"}
     config = await api("config")
     assert config["demo"] and not config["sarvam"]
     assert len(config["profiles"]) == 6

@@ -29,14 +29,16 @@ Copy `.env.example` to `.env` before adding credentials. Environment changes tak
 | --- | --- |
 | `SARVAM_API_KEY` | Enables live chat, transcription, spoken replies and translation. Setting it in demo mode also makes live requests. |
 | `DEMO_MODE` | Defaults to `true`. Set to `false` before starting an authenticated service. |
-| `DATABASE_URL` | Defaults to local SQLite. Use a separate database for authenticated profiles. |
+| `DATABASE_URL` | Defaults to `family.db` for demo mode and `vayam-auth.db` for Supabase Auth. Set the PostgreSQL URI to store Vayam data in the cloud. |
 | `SUPABASE_URL` | The HTTPS project URL used to verify access tokens with Supabase Auth. |
 | `SUPABASE_ANON_KEY` | Supabase publishable or legacy anon key. No service role key is needed. |
 | `ALLOWED_ORIGINS` | Comma-separated frontend origins, including scheme and port. Defaults to localhost and 127.0.0.1 on port 5173. |
 
 For authenticated mode, configure the frontend's `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the same project. Set `VITE_API_BASE` to the backend URL ending in `/api` if you serve the frontend without an API proxy. The API validates the bearer access token using [Supabase Auth](https://supabase.com/docs/reference/javascript/auth-getuser) and creates an empty profile on first access. Demo headers are ignored in this mode.
 
-For PostgreSQL, use a [direct or session pooler connection](https://supabase.com/docs/guides/database/connecting-to-postgres). URL-encode special characters in credentials.
+For email confirmations, add your frontend origin with a trailing slash (locally `http://127.0.0.1:5173/`) to the project's [allowed redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls). Sign-up asks Supabase to return to that origin after confirmation.
+
+For PostgreSQL, use a [direct or session pooler connection](https://supabase.com/docs/guides/database/connecting-to-postgres). URL-encode special characters in credentials. Changing databases starts a separate workspace and does not copy the existing SQLite data.
 
 ```dotenv
 DEMO_MODE=false
