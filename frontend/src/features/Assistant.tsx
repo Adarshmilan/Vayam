@@ -1,3 +1,4 @@
+import { locale, translate } from '../shared/languages'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
@@ -79,6 +80,7 @@ export default function Assistant(props: AssistantProps) {
 function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }: AssistantProps) {
   const { me, messages } = state
   const hi = me.language === 'hi'
+  const t = (en: string, hindi: string) => translate(me.language, en, hindi)
   const [text, setText] = useState(initialText ?? '')
   const [showMic, setShowMic] = useState(Boolean(voiceOpen))
   const [aloud, setAloud] = useState(me.elder)
@@ -104,11 +106,11 @@ function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }
   const hasHistory = thread.length > 0 || Boolean(sending)
   const tooLong = text.trim().length > 4000
   const lastId = messages.at(-1)?.id
-  const greeting = hi ? 'नमस्ते, ' + me.name + '!' : 'Hello, ' + me.name + '!'
+  const greeting = t('Hello', 'नमस्ते') + ', ' + me.name + '!'
   const quickStart = [me.elder ? starters.day : starters.interview, starters.reminder, starters.memory]
   const cancelLabel = hi ? 'रद्द करें' : 'Cancel'
   const clearLabel = hi ? 'चैट मिटाएँ' : 'Clear chat'
-  const talkLabel = hi ? 'बोलने के लिए टैप करें' : 'Tap to speak'
+  const talkLabel = t('Tap to speak', 'बोलने के लिए टैप करें')
   const readLabel = hi ? 'जवाब सुनें' : 'Read replies aloud'
 
   useEffect(() => () => request.current?.abort(), [])
@@ -182,7 +184,7 @@ function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }
         aria-pressed={playing}
       >
         {playing ? playback.loading ? <LoaderCircle className="chat-spin" /> : <Square /> : <Volume2 />}
-        {playing ? (hi ? 'रोकें' : 'Stop') : hi ? 'सुनें' : 'Listen'}
+        {playing ? (hi ? 'रोकें' : 'Stop') : t('Listen', 'सुनें')}
       </button>
     )
   }
@@ -195,7 +197,7 @@ function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }
     >
       <div className="chat-toolbar">
         <span className="chat-privacy">
-          <LockKeyhole /> {hi ? 'निजी चैट' : 'Private chat'}
+          <LockKeyhole /> {t('Private chat', 'निजी चैट')}
         </span>
         <span className="chat-provider">{sarvam ? 'Sarvam AI' : hi ? 'डेमो' : 'Demo replies'}</span>
         <button
@@ -249,9 +251,10 @@ function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }
             )}
             <h2>{greeting}</h2>
             <p>
-              {hi
-                ? 'मैं आपका AI सहायक हूँ। आज आप किस बारे में बात करना चाहेंगे?'
-                : 'I’m your AI assistant. What’s on your mind today?'}
+              {t(
+                'I’m your AI assistant. What’s on your mind today?',
+                'मैं आपका AI सहायक हूँ। आज आप किस बारे में बात करना चाहेंगे?',
+              )}
             </p>
             {!showMic && (
               <div className="chat-starters">
@@ -265,7 +268,7 @@ function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }
                     }}
                   >
                     <Icon />
-                    {hi ? label : en}
+                    {t(en, label)}
                   </button>
                 ))}
               </div>
@@ -281,7 +284,7 @@ function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }
                 <div className="chat-meta">
                   {item.role === 'assistant' && listenButton(item.text)}
                   <time dateTime={item.created_at}>
-                    {new Date(item.created_at).toLocaleTimeString(hi ? 'hi-IN' : 'en-IN', {
+                    {new Date(item.created_at).toLocaleTimeString(locale(me.language), {
                       hour: 'numeric',
                       minute: '2-digit',
                       timeZone: me.timezone,
@@ -302,13 +305,13 @@ function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }
                     disabled={busy || showMic}
                     onClick={() => review(item.id)}
                   >
-                    {hi ? 'साझा करने से पहले देखें' : 'Review sharing'} <ChevronRight />
+                    {t('Review sharing', 'साझा करने से पहले देखें')} <ChevronRight />
                   </button>
                   <button
                     disabled={busy || showMic}
                     onClick={() => void update('/items/' + item.id + '/private', 'POST')}
                   >
-                    {hi ? 'निजी रखें' : 'Keep private'}
+                    {t('Keep private', 'निजी रखें')}
                   </button>
                 </div>
               </div>
@@ -429,8 +432,8 @@ function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }
                   setText(event.target.value)
                   setError('')
                 }}
-                aria-label={hi ? 'संदेश' : 'Message'}
-                placeholder={hi ? 'अपना संदेश लिखें…' : 'Type your message…'}
+                aria-label={t('Message', 'संदेश')}
+                placeholder={t('Type your message…', 'अपना संदेश लिखें…')}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                     event.preventDefault()
@@ -442,7 +445,7 @@ function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }
                 type="submit"
                 className="chat-send"
                 disabled={!text.trim() || tooLong || busy}
-                aria-label={hi ? 'भेजें' : 'Send message'}
+                aria-label={t('Send message', 'भेजें')}
               >
                 <ArrowUp />
               </button>
@@ -456,7 +459,7 @@ function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }
         )}
         {!showMic && (
           <small>
-            {hi ? 'आपकी अनुमति से ही परिवार में कुछ साझा होगा।' : 'You decide what your family can see.'}
+            {t('You decide what your family can see.', 'आपकी अनुमति से ही परिवार में कुछ साझा होगा।')}
           </small>
         )}
       </div>

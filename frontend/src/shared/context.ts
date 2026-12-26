@@ -1,3 +1,4 @@
+import { locale } from './languages'
 import { createContext, useContext } from 'react'
 import type { Config, Me, State } from './types'
 
@@ -31,7 +32,7 @@ export function useApp() {
 export function when(iso: string, me: Me, withTime = true) {
   const opts: Intl.DateTimeFormatOptions = { timeZone: me.timezone, day: 'numeric', month: 'short' }
   if (withTime) Object.assign(opts, { hour: 'numeric', minute: '2-digit', hour12: true })
-  return new Date(iso).toLocaleString(me.language === 'hi' ? 'hi-IN' : 'en-IN', opts)
+  return new Date(iso).toLocaleString(locale(me.language), opts)
 }
 
 // datetime-local uses the device time zone. Send an absolute instant to the API.

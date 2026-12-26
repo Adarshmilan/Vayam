@@ -1,3 +1,5 @@
+import { LanguagePicker } from './LanguagePicker'
+import { languages } from '../shared/languages'
 import { useState, type FormEvent } from 'react'
 import {
   Check,
@@ -321,7 +323,7 @@ function Account() {
             <span>
               {m.id === me.id ? me.name : m.name}
               <small>
-                {m.relation} · {m.language === 'hi' ? 'हिन्दी' : 'English'}
+                {m.relation} · {languages[m.language][0]}
               </small>
             </span>
             {m.id === me.id ? <Check className="ml-auto" /> : <ChevronRight className="ml-auto" />}
@@ -413,13 +415,16 @@ export function Preferences() {
           </small>
         </label>
         <div className="pair">
-          <label>
-            {t('Language', 'भाषा')}
-            <select {...field('language')}>
-              <option value="en">English</option>
-              <option value="hi">हिन्दी</option>
-            </select>
-          </label>
+          <div>
+            <span>{t('Language', 'भाषा')}</span>
+            <details className="language-settings">
+              <summary>{languages[fields.language][0]}</summary>
+              <LanguagePicker
+                value={fields.language}
+                onSelect={(language) => setFields({ ...fields, language })}
+              />
+            </details>
+          </div>
           <label>
             {t('Time zone', 'समय क्षेत्र')}
             <select {...field('timezone')}>
@@ -518,7 +523,6 @@ export function ProfileDialog({
     show,
     t,
     mutate,
-    busy,
   } = useApp()
   if (dialog.kind === 'account') return <Account />
   if (dialog.kind === 'setup') return <Setup />
@@ -526,20 +530,12 @@ export function ProfileDialog({
   if (dialog.kind === 'language')
     return (
       <Modal title={t('Language', 'भाषा')}>
-        <div className="menu-list">
-          {(['en', 'hi'] as const).map((language) => (
-            <button
-              key={language}
-              disabled={busy}
-              onClick={async () => {
-                if (me.language === language || (await mutate('/me', { language }, 'PATCH'))) show(null)
-              }}
-            >
-              {language === 'hi' ? 'हिन्दी' : 'English'}
-              {me.language === language && <Check />}
-            </button>
-          ))}
-        </div>
+        <LanguagePicker
+          value={me.language}
+          onSelect={async (language) => {
+            if (me.language === language || (await mutate('/me', { language }, 'PATCH'))) show(null)
+          }}
+        />
       </Modal>
     )
   if (dialog.kind === 'member') {
@@ -551,7 +547,7 @@ export function ProfileDialog({
           <Avatar member={m} size={72} />
           <span>
             {m.relation}
-            <small>{m.language === 'hi' ? 'हिन्दी' : 'English'}</small>
+            <small>{languages[m.language][0]}</small>
           </span>
         </div>
         {m.id === me.id ? (

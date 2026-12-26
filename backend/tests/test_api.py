@@ -54,6 +54,15 @@ async def api(app):
         yield call
 
 
+async def test_bengali_profile_renders_family_suggestions(api):
+    await api("me", "adarsh", {"language": "bn"}, "PATCH")
+    state = await api()
+    assert state["me"]["language"] == "bn"
+    assert "কথা বলুন" in state["inbox"][0]["text"]
+    assert "শুভেচ্ছা" in state["inbox"][1]["text"]
+    assert (await api(user="grandpa"))["me"]["language"] == "hi"
+
+
 async def test_demo_start(api):
     assert await api("health") == {"status": "ok", "database": "sqlite"}
     config = await api("config")

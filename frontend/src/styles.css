@@ -894,6 +894,38 @@ body:has(dialog[open]) {
 .sheet-body > .row:first-child button {
   margin-right: -6px;
 }
+.language-settings {
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px;
+}
+.language-settings summary {
+  cursor: pointer;
+  padding: 4px;
+}
+.language-picker input {
+  width: 100%;
+  margin-block: 8px;
+  font-size: 16px;
+}
+.language-picker .menu-list {
+  max-height: min(48dvh, 400px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.language-picker button {
+  min-height: 48px;
+  flex-shrink: 0;
+}
+.language-picker button[aria-pressed='true'] {
+  background: var(--mint);
+  color: var(--green);
+}
+.language-picker small {
+  display: block;
+  color: var(--muted);
+}
 .menu-list {
   gap: 3px;
 }
@@ -1158,7 +1190,29 @@ body:has(dialog[open]) {
 }
 @media (max-width: 650px) {
   .app {
-    padding-inline: 16px;
+    --phone-gutter: 16px;
+    padding-inline: var(--phone-gutter);
+  }
+  .header-actions :is(.bell, .language-btn, .mobile-user),
+  .nudge .icon-btn,
+  .sheet .icon-btn {
+    min-width: 48px;
+    min-height: 48px;
+    justify-content: center;
+    align-items: center;
+  }
+  .contact-actions .btn.small,
+  .segmented button {
+    min-height: 48px;
+  }
+  .mobile-nav {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .mobile-nav .nav-link {
+    overflow-wrap: anywhere;
+    text-align: center;
+    min-width: 0;
+    padding-inline: 1px;
   }
   .main-top {
     margin-bottom: 18px;
@@ -1208,13 +1262,15 @@ body:has(dialog[open]) {
     font-size: 10.5px;
   }
   .hero-buttons .btn {
-    min-height: 42px;
+    min-height: 48px;
+    flex: 1 0 auto;
     padding: 9px 14px;
     font-size: 13px;
     gap: 6px;
   }
   .hero-buttons {
     margin-top: 13px;
+    width: 100%;
     flex-wrap: wrap;
     gap: 9px;
   }
@@ -1281,14 +1337,17 @@ body:has(dialog[open]) {
     white-space: normal;
   }
   .sheet-body {
-    padding: 19px 20px 23px;
+    padding: 19px 18px calc(22px + env(safe-area-inset-bottom));
   }
   .auth-image {
     margin: -18px -18px 0;
     height: 142px;
   }
   .sheet {
-    max-height: 92dvh;
+    width: min(460px, 100%);
+    margin: auto auto 0;
+    border-radius: 24px 24px 0 0;
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top));
   }
   .privacy-note {
     padding: 18px;
@@ -1322,7 +1381,7 @@ body:has(dialog[open]) {
     font-size: 11px;
   }
   .app {
-    padding-inline: 13px;
+    --phone-gutter: 13px;
   }
   .app.elder .nudge .btn {
     font-size: 13px;
@@ -1377,10 +1436,13 @@ body:has(dialog[open]) {
 }
 @media (max-width: 650px) {
   main {
-    padding-top: 15px;
+    padding-top: calc(10px + env(safe-area-inset-top));
   }
   .home-top {
-    gap: 15px;
+    gap: 12px;
+  }
+  .header-actions {
+    gap: 4px;
   }
 }
 @media (max-width: 350px) {

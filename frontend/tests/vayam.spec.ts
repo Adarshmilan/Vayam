@@ -128,6 +128,32 @@ test('phone layout, language switch and elder mode', async ({ page }) => {
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible()
 })
 
+test('phone language search accepts native names and aliases and persists per profile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Language', exact: true }).click()
+  const search = page.getByRole('searchbox')
+  await search.fill('xyz')
+  await expect(page.getByText('No languages found')).toBeVisible()
+  await search.fill('বাংলা')
+  await page.getByRole('button', { name: /Bengali/ }).click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
+  await page.reload()
+  await expect(page.getByText('কী ভাবছেন?')).toBeVisible()
+  await page.getByRole('button', { name: 'ভাষা', exact: true }).click()
+  await search.fill(' BoJpuri ')
+  await page.getByRole('button', { name: /Bhojpuri/ }).click()
+  await expect(page.getByText('का सोचत बानी?')).toBeVisible()
+  await page.goto('/#settings')
+  await page.locator('.language-settings summary').click()
+  await search.fill('english')
+  await page.getByRole('button', { name: 'English', exact: true }).click()
+  await page.getByRole('button', { name: 'Save settings' }).click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+})
+
 test('message handoff stays local and requires an explicit action', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Message', exact: true }).first().click()

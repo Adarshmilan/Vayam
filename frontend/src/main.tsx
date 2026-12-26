@@ -1,3 +1,4 @@
+import { languages, locale, translate } from './shared/languages'
 import { createRoot } from 'react-dom/client'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { MotionConfig, motion } from 'motion/react'
@@ -130,7 +131,7 @@ function Top({ page }: { page: Page }) {
       : hour < 17
         ? t('Good afternoon', 'नमस्ते')
         : t('Good evening', 'शुभ संध्या')
-  const date = now.toLocaleDateString(me.language === 'en' ? 'en-IN' : 'hi-IN', {
+  const date = now.toLocaleDateString(locale(me.language), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -164,7 +165,7 @@ function Top({ page }: { page: Page }) {
           onClick={() => show({ kind: 'language' })}
         >
           <Globe2 size={18} />
-          <span>{t('English', 'हिन्दी')}</span>
+          <span>{languages[me.language][0]}</span>
           <ChevronDown size={14} />
         </button>
         <button
@@ -247,7 +248,7 @@ function Shell({ config }: { config: Config }) {
   }, [dark])
   useEffect(() => {
     document.documentElement.lang = state?.me.language || 'en'
-    document.title = pages[page][state?.me.language === 'hi' ? 2 : 1] + ' · Vayam'
+    document.title = translate(state?.me.language ?? 'en', pages[page][1], pages[page][2]) + ' · Vayam'
   }, [state?.me.language, page])
   useEffect(() => {
     if (!message.text) return
@@ -274,7 +275,7 @@ function Shell({ config }: { config: Config }) {
   }
   if (!state) return <Loading error={error} />
   const { me } = state
-  const t: Translator = (en, hi) => (me.language === 'hi' ? hi : en)
+  const t: Translator = (en, hi) => translate(me.language, en, hi)
   const go = (next: Page, options = {}) => {
     show(null)
     setStart(options)
