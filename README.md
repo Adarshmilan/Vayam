@@ -4,7 +4,11 @@ Vayam helps family members find a reason to reach out. A private assistant helps
 
 ## Start the project
 
-Use Bash, [uv](https://docs.astral.sh/uv/), Python 3.12+ and Node.js 22.12+ with npm. From the project root, run:
+Install [uv](https://docs.astral.sh/uv/), Python 3.12+ and Node.js 22.12+ with npm.
+
+### Quick start with Bash
+
+Run this from the project root.
 
 ```bash
 ./dev.sh
@@ -12,7 +16,9 @@ Use Bash, [uv](https://docs.astral.sh/uv/), Python 3.12+ and Node.js 22.12+ with
 
 Open [Vayam](http://127.0.0.1:5173/) and [API docs](http://127.0.0.1:8000/docs). Press Ctrl+C in the launching terminal to stop both services. The launcher installs locked dependencies as needed. The Python environment lives at `backend/.venv`.
 
-To run the services separately, use two terminals from the project root.
+### Run separately in PowerShell or Bash
+
+Open two terminals at the project root. Start the backend in the first terminal.
 
 ```bash
 cd backend
@@ -20,11 +26,17 @@ uv sync --locked
 uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir app
 ```
 
+Start the frontend in the second terminal. On Windows, use `npm.cmd` in place of `npm` if PowerShell blocks `npm.ps1`.
+
 ```bash
 cd frontend
 npm ci
 npm run dev
 ```
+
+Open [Vayam](http://127.0.0.1:5173/). To stop both services, press Ctrl+C in each terminal.
+
+**If Windows reports `WinError 10013` on port 8000**, check [the backend health endpoint](http://127.0.0.1:8000/api/health). If it returns `{"status":"ok"}`, open the [API docs](http://127.0.0.1:8000/docs) and confirm the title is Vayam. You can use that running backend without starting a second copy.
 
 **Keep demo mode on localhost.** It lets anyone with access switch profiles. Use fictional data. Each tab remembers its active profile. The local SQLite database survives restarts.
 
@@ -39,6 +51,12 @@ npm run dev
 7. To test a separate household, switch to Priya, create a family and generate an invitation. Switch to Arjun to redeem the code. Each code works once within 48 hours.
 
 **Settings** controls language, elder mode, time zone, optional daily check-ins, quiet hours and muted family members. Reminders are private. The phone and SMS actions hand off to a device app. For fictional contacts you can enter a one-time number, kept only while the dialog is open. Vayam does not send a message or place a call on its own.
+
+## Choose a language
+
+Open the globe on Home or choose **More → Language** on a phone. Search by English name, native script or aliases such as Bangla and Bojpuri. Selecting a language here saves it for the current profile. In Settings, choose **Save settings** after selecting a language.
+
+English and Hindi have the most complete coverage. Bengali, Bhojpuri, Marathi, Tamil and Telugu include navigation, common assistant controls and family suggestion templates. Some labels and example prompts remain in English. Live chat requests the selected language. Bhojpuri uses Hindi for speech and shared-summary translation. The key-free demo assistant still uses English or Hindi rules.
 
 ## Connect services
 

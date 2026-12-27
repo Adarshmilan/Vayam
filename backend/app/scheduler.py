@@ -148,6 +148,68 @@ async def worker(engine: Engine) -> None:
             logger.warning("Scheduler will retry next minute (%s)", type(exc).__name__)
 
 
+<<<<<<< HEAD
+=======
+def memory_prompt(summary: str, name: str, hi: bool) -> str:
+    """Base the conversation starter only on the approved topic."""
+    poetry = POETRY.search(summary)
+    if hi:
+        suggestion = (
+            f"{name} से उनकी पसंदीदा कविता के बारे में पूछिए।"
+            if poetry
+            else f"अगली बार {name} से इसके बारे में पूछिए।"
+        )
+        return f"{summary.rstrip('।')}। {suggestion}"
+    if summary.startswith(name + " ") and summary.endswith("."):
+        lead = f"Did you know {summary[:-1]}?"
+    else:
+        lead = summary if summary.endswith((".", "?", "!")) else summary + "."
+    if poetry:
+        return f"{lead} Ask {name} about a favourite poem."
+    return f"{lead} Ask {name} about it next time you talk."
+
+
+# Templates use only the approved summary and the existing family display name.
+REGIONAL_NUDGES = {
+    "bn": {
+        "checkin": "আজ দিনটা কেমন কাটছে? একটু কথা বলি।",
+        "reminder": "মনে রাখবেন — {summary}",
+        "memory": "{summary} — এ নিয়ে {name} এর সঙ্গে কথা বলুন।",
+        "before": "{summary} ({when}) — {name} কে শুভেচ্ছা জানাবেন?",
+        "after": "{summary} — {name} কে জিজ্ঞেস করুন কেমন গেল।",
+    },
+    "bho": {
+        "checkin": "आज के दिन कइसन जात बा? तनी बतियाईं।",
+        "reminder": "याद राखीं — {summary}",
+        "memory": "{summary} — एह बारे में {name} से बतियाईं।",
+        "before": "{summary} ({when}) — {name} के शुभकामना दीं।",
+        "after": "{summary} — {name} से पूछीं कइसन रहल।",
+    },
+    "mr": {
+        "checkin": "आजचा दिवस कसा चाललाय? थोडं बोलूया.",
+        "reminder": "लक्षात ठेवा — {summary}",
+        "memory": "{summary} — याबद्दल {name} यांच्याशी बोला.",
+        "before": "{summary} ({when}) — {name} यांना शुभेच्छा द्या.",
+        "after": "{summary} — कसं झालं ते {name} यांना विचारा.",
+    },
+    "ta": {
+        "checkin": "இன்று உங்கள் நாள் எப்படி இருக்கிறது? கொஞ்சம் பேசலாமா?",
+        "reminder": "நினைவூட்டல் — {summary}",
+        "memory": "{summary} — இதைப் பற்றி {name} உடன் பேசுங்கள்.",
+        "before": "{summary} ({when}) — {name} அவர்களுக்கு வாழ்த்து சொல்லலாமா?",
+        "after": "{summary} — எப்படி இருந்தது என்று {name} அவர்களிடம் கேளுங்கள்.",
+    },
+    "te": {
+        "checkin": "ఈ రోజు ఎలా గడుస్తోంది? కాసేపు మాట్లాడుకుందామా?",
+        "reminder": "గుర్తుంచుకోండి — {summary}",
+        "memory": "{summary} — దీని గురించి {name} తో మాట్లాడండి.",
+        "before": "{summary} ({when}) — {name} కు శుభాకాంక్షలు చెప్పండి.",
+        "after": "{summary} — ఎలా జరిగిందో {name} ను అడగండి.",
+    },
+}
+
+
+>>>>>>> 9124f299151dd9c9e2a43fd17d9fddc928a59ff1
 def render(
     job: Nudge,
     me: Profile,
@@ -156,7 +218,22 @@ def render(
     reminder: Reminder | None,
 ) -> dict:
     hi = me.language == "hi"
-    if job.kind == "checkin":
+    regional = REGIONAL_NUDGES.get(me.language)
+    if regional:
+        summary = reminder.text if reminder else ""
+        when = ""
+        if item:
+            summary = (
+                job.translated_text
+                if job.translated_language == me.language and job.translated_text
+                else item.summary
+            )
+            if item.event_time:
+                when = item.event_time.astimezone(ZoneInfo(me.timezone)).strftime("%d/%m, %H:%M")
+        text = regional[job.phase].format(
+            summary=summary, name=person.name if person else "", when=when
+        )
+    elif job.kind == "checkin":
         text = (
             "आज आपका दिन कैसा रहा? चलिए थोड़ी बात करें।" if hi else "How is your day going? Let's talk."
         )

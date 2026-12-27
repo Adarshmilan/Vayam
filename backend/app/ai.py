@@ -38,8 +38,23 @@ class AIError(Exception):
     """A safe error message for the API. Provider responses may contain private information."""
 
 
+REPLY_LANGUAGES = {
+    "en": "English",
+    "hi": "Hindi in Devanagari",
+    "bn": "Bengali in Bengali script",
+    "bho": "Bhojpuri in Devanagari",
+    "mr": "Marathi in Devanagari",
+    "ta": "Tamil in Tamil script",
+    "te": "Telugu in Telugu script",
+}
+
+
 def _code(language: str) -> str:
-    return "hi-IN" if language.lower().startswith("hi") else "en-IN"
+    code = language.lower().split("-")[0]
+    # Sarvam speech and Mayura have no dedicated Bhojpuri locale.
+    if code == "bho":
+        return "hi-IN"
+    return f"{code}-IN" if code in REPLY_LANGUAGES else "en-IN"
 
 
 def _value(payload: dict, key: str) -> str:
@@ -113,7 +128,7 @@ class Sarvam:
 
         prompt = (
             f"{INSTRUCTIONS}\nLocal time: {now.isoformat(timespec='seconds')}."
-            f" Reply in {'Hindi in Devanagari' if hi else 'English'}."
+            f" Reply in {REPLY_LANGUAGES.get(language.lower().split('-')[0], 'English')}."
         )
         if elder:
             prompt += " Use short sentences that are easy to follow aloud."
@@ -174,6 +189,11 @@ class Sarvam:
 
     async def translate(self, text: str, language: str) -> str:
         target = _code(language)
+<<<<<<< HEAD
+=======
+        if not self.enabled:
+            return phrase(text, target == "hi-IN") if target in {"en-IN", "hi-IN"} else text
+>>>>>>> 9124f299151dd9c9e2a43fd17d9fddc928a59ff1
         result = await self._post(
             "/translate",
             json={

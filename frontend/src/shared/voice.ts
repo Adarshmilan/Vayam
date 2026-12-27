@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import type { Language } from './types'
 
-const locale = { en: 'en-IN', hi: 'hi-IN' }
+import { speechLocale } from './languages'
 
 // Release the device, object URL and pending callbacks together, including when
 // the user switches profiles or leaves the current screen mid-request.
@@ -52,8 +52,10 @@ export function usePlayback(language: Language, sarvam: boolean) {
       if (!sarvam) {
         // Never forward a private message to a remote browser voice by default.
         const synth = window.speechSynthesis
-        const voices = synth?.getVoices().filter((v) => v.localService && v.lang.startsWith(language))
-        const voice = voices?.find((v) => v.lang === locale[language]) ?? voices?.[0]
+        const voices = synth
+          ?.getVoices()
+          .filter((v) => v.localService && v.lang.split('-')[0] === speechLocale(language).split('-')[0])
+        const voice = voices?.find((v) => v.lang === speechLocale(language)) ?? voices?.[0]
         if (!voice) {
           finish(
             hi
@@ -201,7 +203,7 @@ export function useDictation(language: Language, sarvam: boolean, onText: (text:
     try {
       if (!sarvam && Dictation) {
         const recognition = new Dictation()
-        recognition.lang = locale[language]
+        recognition.lang = speechLocale(language)
         recognition.onstart = () => listen(() => recognition.stop())
         recognition.onresult = (event) => complete(event.results[0][0].transcript)
         recognition.onend = () => complete('')

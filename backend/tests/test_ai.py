@@ -40,6 +40,35 @@ def provider(handler):
     return Sarvam("test-key", transport=httpx.MockTransport(checked))
 
 
+@pytest.mark.parametrize(
+    ("language", "name", "code"),
+    [
+        ("bn", "Bengali", "bn-IN"),
+        ("bho", "Bhojpuri", "hi-IN"),
+        ("mr", "Marathi", "mr-IN"),
+        ("ta", "Tamil", "ta-IN"),
+        ("te", "Telugu", "te-IN"),
+    ],
+)
+def test_regional_languages(language, name, code):
+    def handle(request):
+        if request.url.path == "/speech-to-text":
+            assert code.encode() in request.content
+            return httpx.Response(200, json={"transcript": "ok"})
+        body = json.loads(request.content)
+        if request.url.path == "/translate":
+            assert body["target_language_code"] == code
+            return httpx.Response(200, json={"translated_text": "ok"})
+        assert f"Reply in {name}" in body["messages"][0]["content"]
+        message = {"content": json.dumps({"reply": "ok", "candidate": None})}
+        return httpx.Response(200, json={"choices": [{"message": message}]})
+
+    client = provider(handle)
+    assert asyncio.run(client.chat("hello", language, now=NOW)).reply == "ok"
+    assert asyncio.run(client.translate("hello", language)) == "ok"
+    assert asyncio.run(client.transcribe(b"audio", "audio/webm", language)) == "ok"
+
+
 def test_provider_voice_and_translation_contracts():
     wav = b"RIFF\x00\x00\x00\x00WAVE"
 

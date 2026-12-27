@@ -1,4 +1,5 @@
-export type Language = 'en' | 'hi'
+import type { Language } from './languages'
+export type { Language } from './languages'
 export interface Member {
   id: string
   name: string

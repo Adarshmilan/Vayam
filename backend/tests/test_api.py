@@ -49,10 +49,35 @@ def token(user):
     return {"Authorization": f"Bearer {user}"}
 
 
+<<<<<<< HEAD
 def state(client, user):
     result = client.get("/api/state", headers=token(user))
     assert result.is_success, result.text
     return result.json()
+=======
+async def test_bengali_profile_renders_family_suggestions(api):
+    await api("me", "adarsh", {"language": "bn"}, "PATCH")
+    state = await api()
+    assert state["me"]["language"] == "bn"
+    assert "কথা বলুন" in state["inbox"][0]["text"]
+    assert "শুভেচ্ছা" in state["inbox"][1]["text"]
+    assert (await api(user="grandpa"))["me"]["language"] == "hi"
+
+
+async def test_demo_start(api):
+    assert await api("health") == {"status": "ok", "database": "sqlite"}
+    config = await api("config")
+    assert config["demo"] and not config["sarvam"]
+    assert len(config["profiles"]) == 6
+    state = await api()
+    assert [member["id"] for member in state["members"]] == ["adarsh", "grandpa", "dad", "mom"]
+    assert [nudge["kind"] for nudge in state["inbox"]] == ["memory", "event"]
+    assert len(state["items"]) == 5
+    assert len(state["reminders"]) == 1
+    assert "quiet_start" not in state["members"][0]
+    assert (await api(user="priya"))["family"] is None
+    await api(user="missing", status=401)
+>>>>>>> 9124f299151dd9c9e2a43fd17d9fddc928a59ff1
 
 
 def post(client, user, path, data=None, status=200):
