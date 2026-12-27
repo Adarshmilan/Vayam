@@ -213,6 +213,21 @@ function Shell({ config }: { config: Config }) {
   const [dark, setDark] = useState(localStorage.getItem('theme') === 'dark')
   const requests = useRef(0)
   const pending = useRef(false)
+  useEffect(() => {
+    if (!['android', 'preview-apk'].includes(import.meta.env.MODE)) return
+    const listener = import('@capacitor/app').then(({ App }) =>
+      App.addListener('backButton', ({ canGoBack }) => {
+        const modal = document.querySelector('dialog[open]')
+        if (modal) modal.dispatchEvent(new Event('cancel'))
+        else if (canGoBack) history.back()
+        else if (location.hash && location.hash !== '#home') location.hash = 'home'
+        else void App.minimizeApp()
+      }),
+    )
+    return () => {
+      void listener.then((handle) => handle.remove())
+    }
+  }, [])
   const refresh = useCallback(async () => {
     const req = ++requests.current
     const data = await api<State>('/state')
@@ -368,6 +383,9 @@ function Loading({ error }: { error: string }) {
 }
 
 function App() {
+  const [welcome, setWelcome] = useState(
+    import.meta.env.MODE === 'preview-apk' && !sessionStorage.getItem('preview-started'),
+  )
   const [config, setConfig] = useState<Config>()
   const [error, setError] = useState('')
   const [user, setUser] = useState<string>()
@@ -386,7 +404,30 @@ function App() {
     load().catch((e) => setError(describe(e)))
     return () => unsubscribe?.()
   }, [])
+  if (welcome)
+    return (
+      <div className="center-screen">
+        <Brand />
+        <h1>Family preview</h1>
+        <p>Try the interview prompt, share it with Grandpa and switch profiles to see his inbox.</p>
+        <p className="muted">
+          Fictional profiles on this phone only. Use sample details. No live AI or sync. Changes reset
+          when the session ends.
+        </p>
+        <button
+          className="btn primary"
+          onClick={() => {
+            sessionStorage.setItem('preview-started', '1')
+            setWelcome(false)
+          }}
+        >
+          Explore Vayam
+        </button>
+      </div>
+    )
   if (!config) return <Loading error={error} />
+  if (import.meta.env.MODE === 'android' && config.demo)
+    return <Loading error="This server must have private sign-in enabled." />
   if (!config.demo && !user) return <SignIn />
   return <Shell config={config} key={user} />
 }
@@ -397,7 +438,7 @@ createRoot(document.getElementById('root')!).render(
   </MotionConfig>,
 )
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.MODE === 'production' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register('/sw.js').catch(() => {
       // Online operation does not require installation support.

@@ -24,6 +24,10 @@ export async function api<T = void>(
   body?: object | FormData,
   signal?: AbortSignal,
 ): Promise<T> {
+  if (import.meta.env.MODE === 'preview-apk') {
+    const { preview } = await import('./preview')
+    return preview(sessionStorage.getItem(userKey) || 'adarsh', path, method, body) as T
+  }
   const headers = new Headers()
   if (path !== '/config') {
     if (supabase) {
@@ -39,6 +43,9 @@ export async function api<T = void>(
   const multipart = body instanceof FormData
   if (body && !multipart) headers.set('Content-Type', 'application/json')
   const base = import.meta.env.VITE_API_BASE || '/api'
+  if (import.meta.env.MODE === 'android' && !base.startsWith('https://')) {
+    throw new Error('This build needs a hosted HTTPS API.')
+  }
   const res = await fetch(base + path, {
     method,
     headers,
