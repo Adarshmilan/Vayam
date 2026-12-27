@@ -1,75 +1,44 @@
-"""One database per deployment. Demo data is strictly separated from hosted data."""
+"""Supabase PostgreSQL connection and one transaction per request."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 
-from pydantic import Field, model_validator
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import create_engine, event, select
+from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateSchema
 
-from .models import Base, Profile
+from .models import Base
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env", extra="ignore", env_ignore_empty=True, hide_input_in_errors=True
+        env_file=Path(__file__).parent.parent / ".env",
+        extra="ignore",
+        env_ignore_empty=True,
+        hide_input_in_errors=True,
     )
-
-    demo_mode: bool = True
-    database_url: str = Field("sqlite:///./family.db", repr=False)
-    allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    database_url: str = Field(repr=False)
+    supabase_url: str = Field(pattern=r"^https://")
+    supabase_anon_key: str = Field(repr=False)
     sarvam_api_key: str | None = Field(None, repr=False)
-    supabase_url: str | None = None
-    supabase_anon_key: str | None = Field(None, repr=False)
-
-    @model_validator(mode="after")
-    def check_mode(self):
-        if self.demo_mode:
-            if not self.database_url.startswith("sqlite:"):
-                raise ValueError("Demo mode only supports local SQLite databases")
-        elif not (
-            self.supabase_url
-            and self.supabase_url.startswith("https://")
-            and self.supabase_anon_key
-        ):
-            raise ValueError("Set SUPABASE_URL (HTTPS) and SUPABASE_ANON_KEY for hosted auth")
-        elif "database_url" not in self.model_fields_set:
-            # A project URL and publishable key enable Auth independently of
-            # PostgreSQL. Never open a demo database for a signed-in account.
-            self.database_url = "sqlite:///./vayam-auth.db"
-        return self
+    allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
 
 def connect(settings: Settings) -> Engine:
     url = make_url(settings.database_url)
-    if url.get_backend_name() == "sqlite":
-        db = create_engine(
-            url, hide_parameters=True, connect_args={"check_same_thread": False, "timeout": 15}
-        )
-
-        @event.listens_for(db, "connect")
-        def configure(connection, _record):
-            connection.execute("PRAGMA foreign_keys=ON")
-
-        return db
-
     if url.get_backend_name() != "postgresql":
-        raise ValueError("Use SQLite or PostgreSQL for DATABASE_URL")
-    # Dashboard connection strings can omit sslmode. Preserve stronger settings.
-    if (
-        url.host
-        and url.host.endswith((".supabase.co", ".pooler.supabase.com"))
-        and url.query.get("sslmode") not in ("verify-ca", "verify-full")
-    ):
+        raise ValueError("DATABASE_URL must be the Supabase PostgreSQL connection string")
+    if url.query.get("sslmode") not in ("verify-ca", "verify-full"):
         url = url.update_query_dict({"sslmode": "require"})
     return create_engine(
         url.set(drivername="postgresql+psycopg"),
         execution_options={"schema_translate_map": {None: "vayam"}},
-        hide_parameters=True,
         pool_pre_ping=True,
+        hide_parameters=True,
     )
 
 
@@ -79,15 +48,8 @@ def transaction(engine: Engine) -> Iterator[Session]:
         yield session
 
 
-def initialize(engine: Engine, demo: bool) -> None:
-    from .seed import seed
-
-    with engine.begin() as connection:
-        if engine.dialect.name == "postgresql":
-            connection.execute(CreateSchema("vayam", if_not_exists=True))
+if __name__ == "__main__":
+    # Run once for a new project. Starting the API never provisions data.
+    with connect(Settings()).begin() as connection:
+        connection.execute(CreateSchema("vayam", if_not_exists=True))
         Base.metadata.create_all(connection)
-    with transaction(engine) as session:
-        if session.scalar(select(Profile.id).where(Profile.demo != demo).limit(1)):
-            raise RuntimeError("Please use separate databases for demo and authenticated profiles")
-        if demo and not session.get(Profile, "adarsh"):
-            seed(session)

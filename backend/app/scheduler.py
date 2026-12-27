@@ -6,13 +6,14 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import Engine
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from .ai_assistant import POETRY, phrase
 from .database import transaction
 from .models import Item, Nudge, Profile, Reminder, now
+from .schemas import ItemView
 
 DAILY_FAMILY_LIMIT = 3
 logger = logging.getLogger(__name__)
@@ -82,23 +83,19 @@ def deliver(db: Session, me: Profile, clock: datetime) -> None:
     # A preferred time inside an overnight quiet period would otherwise never fire.
     checkin = me.quiet_end if in_quiet_hours(me, me.checkin_time) else me.checkin_time
     if me.checkins and hhmm >= checkin:
-        key = f"checkin:{me.id}:{local.date()}"
-        if not db.scalar(select(Nudge.id).where(Nudge.delivery_key == key)):
-            # A second server may have scheduled the same local day concurrently.
-            try:
-                with db.begin_nested():
-                    db.add(
-                        Nudge(
-                            user_id=me.id,
-                            delivery_key=key,
-                            kind="checkin",
-                            phase="checkin",
-                            due_at=clock,
-                            expires_at=midnight + timedelta(days=1),
-                        )
-                    )
-            except IntegrityError:
-                pass
+        # The daily key prevents duplicate check-ins if two requests arrive together.
+        db.execute(
+            insert(Nudge)
+            .values(
+                user_id=me.id,
+                delivery_key=f"checkin:{me.id}:{local.date()}",
+                kind="checkin",
+                phase="checkin",
+                due_at=clock,
+                expires_at=midnight + timedelta(days=1),
+            )
+            .on_conflict_do_nothing(index_elements=[Nudge.delivery_key])
+        )
 
     queued = (
         select(Nudge)
@@ -151,30 +148,11 @@ async def worker(engine: Engine) -> None:
             logger.warning("Scheduler will retry next minute (%s)", type(exc).__name__)
 
 
-def memory_prompt(summary: str, name: str, hi: bool) -> str:
-    """Base the conversation starter only on the approved topic."""
-    poetry = POETRY.search(summary)
-    if hi:
-        suggestion = (
-            f"{name} से उनकी पसंदीदा कविता के बारे में पूछिए।"
-            if poetry
-            else f"अगली बार {name} से इसके बारे में पूछिए।"
-        )
-        return f"{summary.rstrip('।')}। {suggestion}"
-    if summary.startswith(name + " ") and summary.endswith("."):
-        lead = f"Did you know {summary[:-1]}?"
-    else:
-        lead = summary if summary.endswith((".", "?", "!")) else summary + "."
-    if poetry:
-        return f"{lead} Ask {name} about a favourite poem."
-    return f"{lead} Ask {name} about it next time you talk."
-
-
 def render(
     job: Nudge,
     me: Profile,
     person: Profile | None,
-    item: Item | None,
+    item: ItemView | None,
     reminder: Reminder | None,
 ) -> dict:
     hi = me.language == "hi"
@@ -185,13 +163,13 @@ def render(
     elif job.kind == "reminder":
         text = ("याद रखें — " if hi else "Reminder — ") + reminder.text
     else:
-        summary = (
-            job.translated_text
-            if job.translated_language == me.language
-            else phrase(item.summary, hi)
-        )
+        summary = job.translated_text if job.translated_language == me.language else item.summary
         if job.phase == "memory":
-            text = memory_prompt(summary, person.name, hi)
+            text = (
+                f"{summary.rstrip('।')}। अगली बार {person.name} से इसके बारे में पूछिए।"
+                if hi
+                else f"{summary.rstrip('.')}. Ask {person.name} about it next time you talk."
+            )
         elif job.phase == "before":
             date = item.event_time.astimezone(ZoneInfo(me.timezone))
             when = date.strftime("%d/%m, %H:%M" if hi else "%d %b, %I:%M %p")

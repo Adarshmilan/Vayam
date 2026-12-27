@@ -475,11 +475,11 @@ function AddReminder() {
 }
 
 function Contact({ person, call }: { person: Member; call: boolean }) {
-  const { config, t } = useApp()
+  const { t } = useApp()
   const [text, setText] = useState('')
   const [dial, setDial] = useState('')
   const number = person.phone?.replace(/[^+0-9]/g, '')
-  const sample = config.demo && number?.startsWith('+91000000000')
+  const sample = number?.startsWith('+91000000000')
   const target = sample ? dial.replace(/[^+0-9]/g, '') : number
   const uri = call ? 'tel:' + target : 'sms:' + target + '?body=' + encodeURIComponent(text)
   return (

@@ -34,6 +34,9 @@ import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/fraunces'
 import './styles.css'
 
+
+
+
 const pages: Record<Page, [LucideIcon, string, string]> = {
   home: [House, 'Home', 'होम'],
   assistant: [AudioLines, 'Assistant', 'सहायक'],

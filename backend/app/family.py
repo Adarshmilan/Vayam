@@ -4,40 +4,16 @@ import secrets
 from datetime import timedelta
 from hashlib import sha256
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from .auth import DB, User, household
 from .models import Family, Invite, Item, Message, Nudge, Profile, Recipient, Reminder, now
 from .scheduler import deliver, render
-from .schemas import (
-    FamilyCreate,
-    ItemView,
-    Join,
-    Me,
-    Member,
-    MessageView,
-    ProfileUpdate,
-    PublicConfig,
-    ReminderView,
-    StateView,
-)
+from .schemas import FamilyCreate, ItemView, Join, ProfileUpdate, StateView
 
 router = APIRouter(tags=["Family"])
-
-
-@router.get("/config", response_model=PublicConfig)
-def config(request: Request, db: DB):
-    demo = request.app.state.settings.demo_mode
-    profiles = (
-        db.scalars(select(Profile).where(Profile.demo).order_by(Profile.created_at)) if demo else []
-    )
-    return {
-        "demo": demo,
-        "sarvam": request.app.state.ai.enabled,
-        "profiles": [Member.model_validate(p) for p in profiles],
-    }
 
 
 @router.get("/state", response_model=StateView)
@@ -59,23 +35,40 @@ def state(me: User, db: DB):
         )
     }
 
-    # Read-time checks are independent of the scheduler. A job alone never grants access.
+    items = visible_items(db, me)
+    return {
+        "me": me,
+        "family": family,
+        "members": list(members.values()),
+        "messages": list(reversed(messages)),
+        "items": list(items.values()),
+        "inbox": visible_inbox(db, me, members, items, reminders, clock),
+        "reminders": list(reminders.values()),
+    }
+
+
+def visible_items(db: Session, me: Profile) -> dict[str, ItemView]:
+    """Show my own items, review requests about me and approved shares addressed to me."""
     visible = Item.owner_id == me.id
-    if family:
+    if me.family_id:
         granted = select(Recipient.item_id).where(Recipient.user_id == me.id)
         concerned = (Item.subject_id == me.id) & Item.status.in_(["pending", "shared"])
         received = (Item.status == "shared") & Item.id.in_(granted)
         visible |= (Item.family_id == me.family_id) & (concerned | received)
     items = {
-        item.id: item
+        item.id: ItemView.model_validate(item)
         for item in db.scalars(select(Item).where(visible).order_by(Item.created_at.desc()))
     }
-    views = {pk: ItemView.model_validate(item) for pk, item in items.items()}
     # Only the author and subject can inspect the complete recipient list.
     reviewed = [x.id for x in items.values() if me.id in (x.owner_id, x.subject_id)]
     for grant in db.scalars(select(Recipient).where(Recipient.item_id.in_(reviewed))):
-        views[grant.item_id].recipient_ids.append(grant.user_id)
+        items[grant.item_id].recipient_ids.append(grant.user_id)
 
+    return items
+
+
+def visible_inbox(db, me, members, items, reminders, clock):
+    """Skip deliveries whose source is no longer visible."""
     jobs = db.scalars(
         select(Nudge)
         .where(
@@ -103,15 +96,7 @@ def state(me: User, db: DB):
         inbox.append(
             render(job, me, members.get(job.person_id), item, reminders.get(job.reminder_id))
         )
-    return {
-        "me": Me.model_validate(me),
-        "family": {"id": family.id, "name": family.name} if family else None,
-        "members": [Member.model_validate(p) for p in members.values()],
-        "messages": [MessageView.model_validate(m) for m in reversed(messages)],
-        "items": list(views.values()),
-        "inbox": inbox,
-        "reminders": [ReminderView.model_validate(r) for r in reminders.values()],
-    }
+    return inbox
 
 
 @router.patch("/me", status_code=204)

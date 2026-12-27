@@ -141,12 +141,6 @@ class ReminderView(PublicView):
     done: bool
 
 
-class PublicConfig(BaseModel):
-    demo: bool
-    sarvam: bool
-    profiles: list[Member]
-
-
 class NudgeView(BaseModel):
     id: str
     kind: Literal["event", "memory", "checkin", "reminder"]
