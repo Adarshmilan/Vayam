@@ -1,100 +1,108 @@
 # Vayam
 
-Vayam helps family members find a reason to reach out. A private assistant helps with everyday plans and memories. A family member can edit a short summary and decide exactly who can see it. Anyone named as the subject must also approve before the app delivers a suggestion.
+**A family assistant that helps you find a reason to call.**
 
-## Start the project
+Grandpa once wrote poetry in college. You have a job interview tomorrow. Vayam helps family members share moments like these and gives the right person a timely reason to reach out. Each conversation starts in a private chat. You decide which details to share and who gets to see them.
 
-Install [uv](https://docs.astral.sh/uv/), Python 3.12+ and Node.js 22.12+ with npm.
+[**Watch the full walkthrough · MP4 · 20 seconds**](https://raw.githubusercontent.com/Adarshmilan/Vayam/main/docs/media/vayam-demo.mp4) · [Screenshots](#screenshots) · [Local setup](#local-setup) · [Android preview](#android-preview)
 
-### Quick start with Bash
+[![Vayam walkthrough showing a switch from English to Hindi, the family dashboard and shared memories](docs/media/walkthrough.gif)](docs/media/vayam-demo.mp4)
 
-Run this from the project root.
+*Recorded with example profiles in an earlier demo build. The current web app uses Supabase sign-in and starts with an empty profile.*
 
-```bash
-./dev.sh
-```
+## From a private chat to a family call
 
-Open [Vayam](http://127.0.0.1:5173/) and [API docs](http://127.0.0.1:8000/docs). Press Ctrl+C in the launching terminal to stop both services. The launcher installs locked dependencies as needed. The Python environment lives at `backend/.venv`.
+1. **Tell the assistant.** Type or dictate “I have my first job interview tomorrow at 10 AM. Help me prepare.” You can review the transcript before sending it.
+2. **Review the draft.** Check the event time, edit the summary to “First job interview” and select Grandpa. The rest of the chat stays private from your family.
+3. **Get consent.** If the update is about someone else, that person must approve it before the selected relatives see it.
+4. **Reach out.** Grandpa can get a suggestion in Hindi to wish you luck. A call or message opens his device’s app so he decides what to say.
 
-### Run separately in PowerShell or Bash
+You can also keep a reminder just for yourself, mute suggestions about a family member, or set quiet hours. Revoking an update removes access and associated suggestions, but someone may already have read it.
 
-Open two terminals at the project root. Start the backend in the first terminal.
+## Screenshots
 
-```bash
+### Home in Hindi
+
+The home screen brings together the voice assistant, upcoming plans and suggestions for people to contact.
+
+![Hindi dashboard with a reminder to call Grandpa and an update about his poetry](docs/media/hindi-home.png)
+
+| My family | Memories |
+| --- | --- |
+| [![Family members and updates shared with the signed-in person](docs/media/family.png)](docs/media/family.png) | [![Shared stories about poetry, childhood summers and a family recipe](docs/media/memories.png)](docs/media/memories.png) |
+| See who is in your family and what they have shared with you. | Revisit stories and find something to ask about on your next call. |
+
+## Languages and voice
+
+Search by English name or native script to choose English, हिन्दी, বাংলা, भोजपुरी, मराठी, தமிழ் or తెలుగు. Some interface text falls back to English. Bhojpuri uses Hindi for speech and shared-summary translation.
+
+| What you do | How Vayam uses Sarvam AI |
+| --- | --- |
+| Speak a message | Saaras v4 turns a short recording into a transcript you can edit. |
+| Ask for help | Sarvam 105B replies and can suggest a memory, event or reminder. Elder mode uses the Conversations model. |
+| Share across languages | Mayura translates the approved summary for recipients. |
+| Listen to a reply | Bulbul v4 Flash reads the selected text aloud. |
+
+**Privacy and AI.** The server sends your message and up to eight recent chat entries to Sarvam for a reply. Family members receive only the updates you approve. The backend validates proposed details and enforces permissions. The model cannot choose recipients or approve sharing.
+
+## Local setup
+
+Use Python 3.12+, [uv](https://docs.astral.sh/uv/), Node.js 22.12+ with npm, and a Supabase project with email/password authentication and PostgreSQL. A Sarvam API key is needed for live chat and voice.
+
+### 1. Configure the services
+
+For a fresh checkout, copy the templates below. Keep any existing local settings.
+
+| Template | Local file | Values to set |
+| --- | --- | --- |
+| [Backend](backend/.env.example) | `backend/.env` | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `DATABASE_URL`, `SARVAM_API_KEY` |
+| [Frontend](frontend/.env.example) | `frontend/.env.local` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` |
+
+Use the same Supabase project on both sides. Keep `VITE_API_BASE=/api` for local development. Only the browser-safe Supabase key belongs in the frontend. Keep database credentials and the Sarvam key on the server.
+
+### 2. Start the API
+
+In the first terminal, run these commands from the repository root.
+
+```sh
 cd backend
 uv sync --locked
-uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir app
+# Run this next line once for a new database only
+uv run --locked python -m app.database
+uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir app
 ```
 
-Start the frontend in the second terminal. On Windows, use `npm.cmd` in place of `npm` if PowerShell blocks `npm.ps1`.
+Check [database health](http://127.0.0.1:8000/api/health) or explore the [API docs](http://127.0.0.1:8000/docs). If port 8000 is already in use, check whether Vayam is running before starting a second copy.
 
-```bash
+### 3. Start the web app
+
+In a second terminal, start from the repository root.
+
+```sh
 cd frontend
 npm ci
 npm run dev
 ```
 
-Open [Vayam](http://127.0.0.1:5173/). To stop both services, press Ctrl+C in each terminal.
+Open [Vayam](http://127.0.0.1:5173/). On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`. On macOS or Linux, once the database and environment files are ready, `bash dev.sh` starts both services from the repository root.
 
-**If Windows reports `WinError 10013` on port 8000**, check [the backend health endpoint](http://127.0.0.1:8000/api/health). If it returns `{"status":"ok"}`, open the [API docs](http://127.0.0.1:8000/docs) and confirm the title is Vayam. You can use that running backend without starting a second copy.
+### 4. Try it with two accounts
 
-**Keep demo mode on localhost.** It lets anyone with access switch profiles. Use fictional data. Each tab remembers its active profile. The local SQLite database survives restarts.
+Sign up, create a family and generate an invitation. Open a second browser profile, sign in with a different account and redeem the code. Share a sample memory from the first account and check the second account’s inbox. Revoke the update to verify that it disappears.
 
-## Walk through the demo
+## Android preview
 
-1. Open **Assistant** as Adarsh. Choose **Interview prep**, then send the editable example. You can also use **Talk to assistant** and review the transcription.
-2. Open **Review sharing**. Check the summary and date. Select only Grandpa and share. **Keep private** leaves a draft visible only to its author.
-3. Use the profile menu in the sidebar or the phone header to switch to Grandpa. Look in **My family** for the approved update and **Inbox** for a Hindi suggestion. Quiet hours delay new notifications. A future event generates its first suggestion within 36 hours of the start.
-4. As Grandpa, try “मैं कॉलेज में कविताएँ लिखता था।” Approve a short teaser for Adarsh. The original chat stays in Grandpa’s account. Switch back to see the suggestion.
-5. Open **Privacy**, select your interview and choose **Revoke sharing**. Check Grandpa’s account again. Vayam removes future access and suggestions. It cannot recall information someone has already seen.
-6. To test third-party approval, add a memory about Mom and select Dad as a recipient. Dad cannot see it until Mom approves the request in her inbox.
-7. To test a separate household, switch to Priya, create a family and generate an invitation. Switch to Arjun to redeem the code. Each code works once within 48 hours.
+The [Android branch](https://github.com/Adarshmilan/Vayam/tree/creating-an-apk) contains a Capacitor preview with fictional profiles and scripted replies. Follow the [APK build guide](https://github.com/Adarshmilan/Vayam/blob/creating-an-apk/frontend/ANDROID.md) to try it on one phone. The offline preview does not synchronize accounts or connect to live AI.
 
-**Settings** controls language, elder mode, time zone, optional daily check-ins, quiet hours and muted family members. Reminders are private. The phone and SMS actions hand off to a device app. For fictional contacts you can enter a one-time number, kept only while the dialog is open. Vayam does not send a message or place a call on its own.
+## Developer guide
 
-## Choose a language
-
-Open the globe on Home or choose **More → Language** on a phone. Search by English name, native script or aliases such as Bangla and Bojpuri. Selecting a language here saves it for the current profile. In Settings, choose **Save settings** after selecting a language.
-
-English and Hindi have the most complete coverage. Bengali, Bhojpuri, Marathi, Tamil and Telugu include navigation, common assistant controls and family suggestion templates. Some labels and example prompts remain in English. Live chat requests the selected language. Bhojpuri uses Hindi for speech and shared-summary translation. The key-free demo assistant still uses English or Hindi rules.
-
-## Connect services
-
-A fresh copy runs without keys. Use the two `.env.example` files as templates. Preserve any existing settings. Restart the services after changing environment files.
-
-| Mode | What to configure |
+| Area | Where to start |
 | --- | --- |
-| Local examples | Default demo profiles and SQLite. Leave `SARVAM_API_KEY` empty for local rules and a small English/Hindi phrasebook. Browser dictation may contact the browser vendor after permission. Local playback depends on installed voices. |
-| Live Sarvam | Set `SARVAM_API_KEY` in `backend/.env` only. The same demo profiles now use paid speech, chat and translation APIs. See [data sent to Sarvam](backend/SARVAM.md). |
-| Supabase Auth | In `backend/.env`, set `DEMO_MODE=false`, `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `frontend/.env.local` for the same project. With no explicit database URL, family data stays in `backend/vayam-auth.db`. |
-| Supabase Postgres | In **Connect**, copy the direct URI on an IPv6 network or the session pooler URI on IPv4. Replace the password placeholder with the URL-encoded database password and set `DATABASE_URL` in `backend/.env`. Restart Vayam. Changing databases does not migrate existing records. Keep the database URI and all secret keys out of the frontend. |
+| Interface | [React and TypeScript screens](frontend/src/features) and [shared API and voice utilities](frontend/src/shared) |
+| API and storage | [FastAPI walkthrough](backend/README.md), [authentication](backend/app/auth.py) and [database models](backend/app/models.py) |
+| AI and validation | [Sarvam adapter](backend/app/ai.py) and [proposal checks](backend/app/proposals.py) |
+| Consent and delivery | [Sharing rules](backend/app/sharing.py) and [notification scheduler](backend/app/scheduler.py) |
 
-See [backend setup](backend/README.md) for PostgreSQL, API routes and scheduling. Vayam creates the schema on a fresh database. Do not reuse the demo database for signed-in users.
+Run the API tests from `backend/` with `uv run --locked pytest -q`. They use simulated services and in-memory tables. From `frontend/`, run `npm run build` to type-check and build the web app.
 
-Open [the local health check](http://127.0.0.1:5173/api/health) to confirm the running backend can query the profiles table. With Supabase Postgres, the response should report `"database": "postgresql"`. Look for the tables under the `vayam` schema in the Supabase Table Editor.
-
-## Source map
-
-| Location | Contents |
-| --- | --- |
-| [frontend/src/features](frontend/src/features) | Home dashboard and notifications, family setup and settings, bilingual voice chat, memories and consent review |
-| [frontend/src/shared](frontend/src/shared) | Types, API client, voice hooks and reusable controls |
-| [frontend/public](frontend/public) | Vayam icons, install manifest, [illustration and fictional portraits](frontend/ARTWORK.md), offline fallback |
-| [backend/app](backend/app) | FastAPI routes, authorization, database models, Sarvam adapter, extraction validation, scheduler and demo records |
-| [backend/tests](backend/tests) and [frontend/tests](frontend/tests) | API, provider-contract, permission and browser tests |
-
-## Verify
-
-```bash
-(cd backend && uv run --locked pytest -q && uv run --locked ruff check app tests)
-(cd frontend && npm run build)
-(cd frontend && CHROME_PATH=/usr/bin/google-chrome npm test)
-```
-
-Set `CHROME_PATH` to your local Chrome executable, or install Playwright Chromium via `npx playwright install chromium` in the frontend and run `npm test`. Browser tests start separate services on ports 5179 and 8019 with a temporary SQLite database and live AI disabled. The opt-in live check `cd backend && uv run --locked python -m tests.live_sarvam` makes billable requests using fictional prompts and a synthetic Hindi voice sample.
-
-## Hosting
-
-Build the frontend with `npm run build` and serve `frontend/dist` from the site root over HTTPS. Proxy `/api` to FastAPI or set `VITE_API_BASE` before building. Configure the actual UI origin in `ALLOWED_ORIGINS`. For a Python web service, use `backend` as its working directory, install with `uv sync --locked --no-dev`, then run `uv run --locked --no-dev uvicorn app.main:app --host 0.0.0.0 --port "$PORT"`. Keep a worker running for scheduled inbox delivery.
-
-The production service worker caches only a generic offline page and the logo. Conversations, contact details and notifications require a connection to the API. Notifications appear in the app. Native device push and automated telephone check-ins are outside this release.
+For deployment, serve `frontend/dist` over HTTPS, proxy `/api` to FastAPI or set `VITE_API_BASE` before building, and include the frontend origin in `ALLOWED_ORIGINS`. Keep the API worker running for scheduled in-app notifications.
