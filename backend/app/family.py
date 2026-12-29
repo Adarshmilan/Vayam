@@ -36,6 +36,7 @@ def config(request: Request, db: DB):
     return {
         "demo": demo,
         "sarvam": request.app.state.ai.enabled,
+        "voice_agent": request.app.state.settings.voice_enabled,
         "profiles": [Member.model_validate(p) for p in profiles],
     }
 

@@ -1,5 +1,5 @@
-import type { Language } from './languages'
-export type { Language } from './languages'
+import type { Language } from '../i18n/languages'
+export type { Language } from '../i18n/languages'
 export interface Member {
   id: string
   name: string
@@ -20,6 +20,7 @@ export interface Me extends Member {
 export interface Config {
   demo: boolean
   sarvam: boolean
+  voice_agent?: boolean
   profiles: Member[]
 }
 export interface Message {

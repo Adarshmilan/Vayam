@@ -22,8 +22,24 @@ class Settings(BaseSettings):
     database_url: str = Field("sqlite:///./family.db", repr=False)
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     sarvam_api_key: str | None = Field(None, repr=False)
+    sarvam_voice_api_key: str | None = Field(None, repr=False)
+    sarvam_voice_org_id: str | None = None
+    sarvam_voice_workspace_id: str | None = None
+    sarvam_voice_app_id: str | None = None
     supabase_url: str | None = None
     supabase_anon_key: str | None = Field(None, repr=False)
+
+    @property
+    def voice_enabled(self) -> bool:
+        return not self.demo_mode and all(
+            value and value.strip()
+            for value in (
+                self.sarvam_voice_api_key,
+                self.sarvam_voice_org_id,
+                self.sarvam_voice_workspace_id,
+                self.sarvam_voice_app_id,
+            )
+        )
 
     @model_validator(mode="after")
     def check_mode(self):

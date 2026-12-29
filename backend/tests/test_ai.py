@@ -132,9 +132,16 @@ def provider(handler):
         ("mr", "Marathi", "mr-IN"),
         ("ta", "Tamil", "ta-IN"),
         ("te", "Telugu", "te-IN"),
+        ("gu", "Gujarati", "gu-IN"),
+        ("kn", "Kannada", "kn-IN"),
+        ("ml", "Malayalam", "ml-IN"),
+        ("or", "Odia", "od-IN"),
+        ("pa", "Punjabi", "pa-IN"),
     ],
 )
 def test_regional_languages(language, name, code):
+    wav = b"RIFF\x00\x00\x00\x00WAVE"
+
     def handle(request):
         if request.url.path == "/speech-to-text":
             assert code.encode() in request.content
@@ -143,6 +150,9 @@ def test_regional_languages(language, name, code):
         if request.url.path == "/translate":
             assert body["target_language_code"] == code
             return httpx.Response(200, json={"translated_text": "ok"})
+        if request.url.path == "/text-to-speech":
+            assert body["language_code"] == code
+            return httpx.Response(200, json={"audios": [base64.b64encode(wav).decode()]})
         assert f"Reply in {name}" in body["messages"][0]["content"]
         message = {"content": json.dumps({"reply": "ok", "candidate": None})}
         return httpx.Response(200, json={"choices": [{"message": message}]})
@@ -151,6 +161,7 @@ def test_regional_languages(language, name, code):
     assert asyncio.run(client.chat("hello", language, now=NOW)).reply == "ok"
     assert asyncio.run(client.translate("hello", language)) == "ok"
     assert asyncio.run(client.transcribe(b"audio", "audio/webm", language)) == "ok"
+    assert asyncio.run(client.speak("hello", language)) == wav
 
 
 def test_provider_voice_and_translation_contracts():

@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
-from . import assistant, family, sharing
+from . import assistant, family, sharing, voice_agent
 from .ai import AIError, Sarvam
 from .auth import DB, User
 from .database import Settings, connect, initialize
@@ -41,7 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=[origin.strip() for origin in settings.allowed_origins.split(",")],
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "X-Demo-User", "Content-Type"],
+        allow_headers=["Authorization", "X-Demo-User", "Content-Type", "X-API-Key"],
     )
 
     @app.middleware("http")
@@ -90,7 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if action == "connected":
             job.connected = True
 
-    for router in (family.router, assistant.router, sharing.router):
+    for router in (family.router, assistant.router, sharing.router, voice_agent.router):
         app.include_router(router, prefix="/api")
     return app
 

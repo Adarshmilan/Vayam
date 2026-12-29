@@ -1,67 +1,10 @@
-// Session-only fixture for the standalone Android walkthrough. Never imported by the hosted app.
-import type { Item, Me, Message, Nudge, Reminder, State } from './types'
+// Guest sessions stay in this tab or WebView. No Supabase account or server writes.
+import { demoStore } from '../shared/api'
+import type { Item, Me, Nudge, Reminder, State } from '../shared/types'
+import { seed, now, id, future, type Store } from './seed'
 
-type Store = {
-  profiles: Me[]
-  items: Item[]
-  messages: Record<string, Message[]>
-  reminders: Record<string, Reminder[]>
-  hidden: string[]
-  read: string[]
-}
-const now = () => new Date().toISOString()
-const id = () => crypto.randomUUID()
-function tomorrow(hour: number) {
-  const d = new Date()
-  d.setDate(d.getDate() + 1)
-  d.setHours(hour, 0, 0, 0)
-  return d.toISOString()
-}
-function seed(): Store {
-  const profiles = [
-    ['Adarsh', 'Son'],
-    ['Grandpa', 'Grandfather'],
-    ['Mom', 'Mother'],
-    ['Dad', 'Father'],
-  ].map(([name, relation]): Me => ({
-    id: name.toLowerCase(),
-    name,
-    relation,
-    avatar: name.toLowerCase(),
-    phone: null,
-    language: name === 'Grandpa' ? 'hi' : 'en',
-    elder: name === 'Grandpa',
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    muted_ids: [],
-    quiet_start: '22:00',
-    quiet_end: '07:00',
-    checkins: false,
-    checkin_time: '10:00',
-  }))
-  return {
-    profiles,
-    items: [
-      {
-        id: id(),
-        owner_id: 'grandpa',
-        subject_id: 'grandpa',
-        kind: 'memory',
-        event_time: null,
-        created_at: now(),
-        status: 'shared',
-        recipient_ids: ['adarsh'],
-        summary: 'Grandpa used to write poetry in college.',
-      },
-    ],
-    messages: {},
-    reminders: {},
-    hidden: [],
-    read: [],
-  }
-}
 export function preview(user: string, path: string, method: string, body?: object) {
-  const key = 'vayam:preview-v1'
-  const data: Store = JSON.parse(sessionStorage.getItem(key) ?? 'null') ?? seed()
+  const data: Store = JSON.parse(sessionStorage.getItem(demoStore) ?? 'null') ?? seed()
   const { profiles, items } = data
   const me = profiles.find((p) => p.id === user)!
   const messages = (data.messages[user] ??= [])
@@ -70,7 +13,7 @@ export function preview(user: string, path: string, method: string, body?: objec
   const [, resource, target, action] = path.split('/')
   const hi = me.language === 'hi'
   function save(result?: object) {
-    sessionStorage.setItem(key, JSON.stringify(data))
+    sessionStorage.setItem(demoStore, JSON.stringify(data))
     return result
   }
   function draft(summary: string, event_time: string | null, subject_id = user) {
@@ -99,11 +42,14 @@ export function preview(user: string, path: string, method: string, body?: objec
         (i.subject_id === user && ['pending', 'shared'].includes(i.status)) ||
         (i.status === 'shared' && i.recipient_ids.includes(user)),
     )
+    // Older stories stay in Memories. Only recent shares appear in the preview inbox.
+    const recent = Date.now() - 3 * 86400000
     const inbox = visible
       .filter(
         (i) =>
           i.status === 'shared' &&
           i.recipient_ids.includes(user) &&
+          Date.parse(i.created_at) >= recent &&
           !me.muted_ids.includes(i.subject_id) &&
           !data.hidden.includes(user + i.id),
       )
@@ -153,7 +99,7 @@ export function preview(user: string, path: string, method: string, body?: objec
       ? 'डेमो में ऊपर दिए गए उदाहरण आज़माएँ।'
       : 'Try a sample prompt in this preview. Live chat needs a connected account.'
     if (/interview tomorrow at 10 AM|कल सुबह 10 बजे मेरा पहला इंटरव्यू/i.test(text)) {
-      draft(hi ? 'नौकरी का पहला इंटरव्यू' : 'First job interview', tomorrow(10))
+      draft(hi ? 'नौकरी का पहला इंटरव्यू' : 'First job interview', future(10))
       reply = hi
         ? 'अपने बारे में एक छोटा परिचय तैयार करें।'
         : 'Try a 30-second introduction. What project are you most proud of?'
@@ -161,7 +107,7 @@ export function preview(user: string, path: string, method: string, body?: objec
       draft(hi ? 'कॉलेज में कविताएँ लिखना' : 'Writing poetry in college', null)
       reply = hi ? 'आपकी पसंदीदा कविता कौन सी थी?' : 'What was your favourite poem?'
     } else if (/call home tomorrow at 6 PM|कल शाम 6 बजे घर/i.test(text)) {
-      remind(hi ? 'घर फ़ोन करें' : 'Call home', tomorrow(18))
+      remind(hi ? 'घर फ़ोन करें' : 'Call home', future(18))
       reply = hi ? 'रिमाइंडर सहेजा गया।' : 'Added to your preview reminders.'
     } else if (/about my day|आज के दिन/i.test(text))
       reply = hi ? 'आज की सबसे अच्छी बात क्या थी?' : 'What was the best part of your day?'

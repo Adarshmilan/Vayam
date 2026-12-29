@@ -46,6 +46,8 @@ def seed(db: Session):
         ("mom", "Mom is starting pottery classes.", tomorrow + timedelta(days=2, hours=6), 4),
         ("dad", "Dad spent childhood summers exploring the backwaters of Kerala.", None, 8),
         ("mom", "Mom learned her mango pickle recipe from her grandmother.", None, 16),
+        ("dad", "Dad still has the radio he built with Grandpa.", None, 21),
+        ("mom", "Mom sang her first solo at the school festival.", None, 28),
     ]
     for author, text, time, age in posts:
         item = Item(
@@ -70,7 +72,13 @@ def seed(db: Session):
                     if nudge.phase != "after":
                         nudge.delivered_at = clock - timedelta(minutes=15 * age)
 
-    reminder = Reminder(user_id="adarsh", text="Call Grandpa", due_at=tomorrow.replace(hour=18))
-    db.add(reminder)
-    db.flush()
-    schedule_reminder(db, reminder)
+    for text, days, hour in [
+        ("Call Grandpa", 0, 18),
+        ("Scan the old family photos", 1, 11),
+        ("Ask Mom for her mango pickle recipe", 3, 17),
+    ]:
+        due = tomorrow.replace(hour=hour) + timedelta(days=days)
+        reminder = Reminder(user_id="adarsh", text=text, due_at=due)
+        db.add(reminder)
+        db.flush()
+        schedule_reminder(db, reminder)

@@ -982,17 +982,6 @@ body:has(dialog[open]) {
 .toast.bad {
   background: var(--bad);
 }
-.auth .card {
-  width: min(430px, 100%);
-  overflow: hidden;
-  text-align: left;
-}
-.auth-image {
-  height: 170px;
-  margin: -28px -28px 0;
-  background: url('/images/terrace.webp') right center / 142% auto;
-}
-
 /* Tablet and phone */
 @media (min-width: 1650px) {
   .hero {
@@ -1338,10 +1327,6 @@ body:has(dialog[open]) {
   }
   .sheet-body {
     padding: 19px 18px calc(22px + env(safe-area-inset-bottom));
-  }
-  .auth-image {
-    margin: -18px -18px 0;
-    height: 142px;
   }
   .sheet {
     width: min(460px, 100%);

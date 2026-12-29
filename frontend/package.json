@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "android:preview": "tsc --noEmit && vite build --mode preview-apk && cap sync android",
+    "android:usb": "tsc --noEmit && vite build --mode usb-apk && cap sync android",
     "android:sync": "tsc --noEmit && vite build --mode android && cap sync android",
     "test": "playwright test",
     "format": "prettier --write src tests *.ts",
@@ -19,6 +20,7 @@
     "@capacitor/core": "^8.7.2",
     "@fontsource-variable/dm-sans": "^5.2.6",
     "@fontsource-variable/fraunces": "^5.2.6",
+    "@sarvam/voice-agents-sdk": "^0.0.42",
     "@supabase/supabase-js": "^2.90.0",
     "lucide-react": "^0.561.0",
     "motion": "^12.23.26",

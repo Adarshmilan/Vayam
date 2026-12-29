@@ -1,10 +1,18 @@
 # Vayam for Android
 
+## Local test APK
+
+Install `Vayam-Local.apk` over Vayam Preview. Choose **Try demo account** to try fictional data without a computer. Tap **Profile → Exit demo** to return to the start screen.
+
+For signed-in testing on the paired laptop, enable USB debugging on a test phone, connect it with a data cable and authorize this computer. Double-click [Start-Vayam-USB.cmd](../Start-Vayam-USB.cmd) and keep the window open. When it says **Ready**, open Vayam, tap **Retry** if prompted and choose **Sign in** or **Sign up**. This mode uses the project's real Supabase accounts and data. Sarvam requests may consume credits. Sign out when finished, press Ctrl+C in the launcher and disable USB debugging.
+
+The launcher forwards port 8877 over USB to a loopback-only HTTPS bridge. It uses the signed-in Vayam backend on port 8000 and starts it if needed. For a new build, install the Windows tools listed below, Git for Windows and the backend dependencies. Set up [signed-in mode](../README.md#connect-services), run `npm.cmd ci` in frontend and run `.\build-usb.ps1` from that folder with the Android Gradle dependencies cached. The build pairs the APK with a local test certificate. Keep the private key under `.tmp/usb` on this laptop. Rebuild and reinstall if that directory is removed or the certificate expires.
+
 ## Offline walkthrough
 
 Use the preview for fictional examples only. Each phone runs its own session. No FastAPI server, payment, account or Sarvam key is needed. Closing the app may discard the session. Profiles are switchable, without passwords. The preview uses scripted replies. Invitations, timed delivery, remote AI and synchronization require the connected app. Phone or SMS links may open another app on the device.
 
-1. Tap **Explore Vayam**, then **Type instead**.
+1. Tap **Try demo account** in the v1.2 test APK or **Explore Vayam** in a standalone offline build. Then tap **Type instead**.
 2. Tap **Interview prep**, send the example, and tap **Review sharing**.
 3. Select only **Grandpa**, then **Share with selected**.
 4. Tap the profile picture and switch to **Grandpa** to see the Hindi suggestion.
@@ -32,5 +40,7 @@ VITE_API_BASE=https://your-api.example.org/api
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 ```
+
+After syncing, open the Android project in Android Studio and create a signed release APK. For a development build with the preview package ID, run `cd android` and `.\gradlew.bat assembleDebug` and use the APK under `app/build/outputs/apk/debug/`. Check that the phone can reach the hosted API with the USB cable disconnected.
 
 Keep the Sarvam key, database credentials and any service-role keys on the server. Verify email sign-in, family invitations, consent, revocation and voice with separate accounts on two test devices before distributing. Notifications are in-app. For distribution, use Android Studio's signed release build after syncing the connected configuration. Never publish a preview as a connected release.

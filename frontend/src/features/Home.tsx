@@ -25,7 +25,7 @@ import {
 } from 'lucide-react'
 import { useApp, when, type Dialog } from '../shared/context'
 import { Avatar, Empty, Modal, Section } from '../shared/ui'
-import { usePlayback } from '../shared/voice'
+import { usePlayback } from '../voice/speech'
 import type { Member, Nudge, Reminder } from '../shared/types'
 
 export function Home() {

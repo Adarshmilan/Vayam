@@ -1,4 +1,5 @@
-import { languages, locale, translate } from './shared/languages'
+import { translate } from './i18n/labels'
+import { languages, locale } from './i18n/languages'
 import { createRoot } from 'react-dom/client'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { MotionConfig, motion } from 'motion/react'
@@ -23,13 +24,14 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { api, initAuth } from './shared/api'
+import { api, initAuth, offlineDemo, previewOnly, toggleDemo, usbTest } from './shared/api'
 import { Data, describe, useApp, type Dialog, type Page, type Translator } from './shared/context'
 import type { Config, State } from './shared/types'
 import { Avatar, Brand } from './shared/ui'
 import Assistant from './features/Assistant'
 import { Home, HomeDialog, Inbox, Reminders } from './features/Home'
-import { SignIn, Family, Preferences, ProfileDialog } from './features/Family'
+import { Auth } from './features/Auth'
+import { Family, Preferences, ProfileDialog } from './features/Family'
 import { Collection, SharingDialog } from './features/Sharing'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/fraunces'
@@ -214,7 +216,7 @@ function Shell({ config }: { config: Config }) {
   const requests = useRef(0)
   const pending = useRef(false)
   useEffect(() => {
-    if (!['android', 'preview-apk'].includes(import.meta.env.MODE)) return
+    if (!['android', 'preview-apk', 'usb-apk'].includes(import.meta.env.MODE)) return
     const listener = import('@capacitor/app').then(({ App }) =>
       App.addListener('backButton', ({ canGoBack }) => {
         const modal = document.querySelector('dialog[open]')
@@ -318,6 +320,16 @@ function Shell({ config }: { config: Config }) {
         <Navigation page={page} />
         <main>
           <Top page={page} />
+          {offlineDemo && !previewOnly && page === 'home' && (
+            <div className="guest-bar">
+              <button onClick={() => show({ kind: 'account' })}>
+                <UsersRound size={18} />
+                {t('Switch demo profile', 'डेमो प्रोफ़ाइल बदलें')}
+                <ChevronsUpDown size={16} />
+              </button>
+              <button onClick={toggleDemo}>{t('Exit demo', 'डेमो बंद करें')}</button>
+            </div>
+          )}
           {error && (
             <div role="alert" className="error row between">
               {error}
@@ -332,14 +344,8 @@ function Shell({ config }: { config: Config }) {
           >
             {page === 'home' && <Home />}
             {page === 'assistant' && (
-              <Assistant
-                state={state}
-                sarvam={config.sarvam}
-                refresh={refresh}
-                review={(id) => show({ kind: 'review', id })}
-                initialText={start.text}
-                voiceOpen={start.voice}
-              />
+              // Discard unsent text and audio when the active profile changes.
+              <Assistant key={me.id} initialText={start.text} voiceOpen={start.voice} />
             )}
             {page === 'family' && <Family />}
             {page === 'memories' && <Collection />}
@@ -370,10 +376,19 @@ function Loading({ error }: { error: string }) {
       {error ? (
         <>
           <p>{error}</p>
-          <p className="muted">Check that the API is running and try again.</p>
+          <p className="muted">
+            {usbTest
+              ? 'Connect your phone to the laptop and run Start-Vayam-USB.cmd.'
+              : 'Check that the API is running and try again.'}
+          </p>
           <button className="btn primary" onClick={() => location.reload()}>
             Retry
           </button>
+          {offlineDemo && !previewOnly && (
+            <button className="btn soft" onClick={toggleDemo}>
+              Exit demo
+            </button>
+          )}
         </>
       ) : (
         <LoaderCircle className="animate-spin" aria-label="Loading" />
@@ -383,16 +398,19 @@ function Loading({ error }: { error: string }) {
 }
 
 function App() {
-  const [welcome, setWelcome] = useState(
-    import.meta.env.MODE === 'preview-apk' && !sessionStorage.getItem('preview-started'),
-  )
+  const [welcome, setWelcome] = useState(previewOnly && !sessionStorage.getItem('preview-started'))
   const [config, setConfig] = useState<Config>()
   const [error, setError] = useState('')
   const [user, setUser] = useState<string>()
   useEffect(() => {
     let unsubscribe: (() => void) | undefined
     async function load() {
-      const data = await api<Config>('/config')
+      const data = await api<Config>(
+        '/config',
+        'GET',
+        undefined,
+        typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : undefined,
+      )
       if (!data.demo) {
         const client = await initAuth()
         const auth = client.auth.onAuthStateChange((_event, session) => setUser(session?.user.id))
@@ -425,10 +443,10 @@ function App() {
         </button>
       </div>
     )
-  if (!config) return <Loading error={error} />
-  if (import.meta.env.MODE === 'android' && config.demo)
+  if (!config) return error && !offlineDemo ? <Auth unavailable /> : <Loading error={error} />
+  if (!offlineDemo && (usbTest || import.meta.env.MODE === 'android') && config.demo)
     return <Loading error="This server must have private sign-in enabled." />
-  if (!config.demo && !user) return <SignIn />
+  if (!config.demo && !user) return <Auth />
   return <Shell config={config} key={user} />
 }
 

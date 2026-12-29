@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { useApp } from '../shared/context'
-import { languages, languageCodes, type Language } from '../shared/languages'
+import { languages, languageCodes, type Language } from '../i18n/languages'
 
 export function LanguagePicker({
   value,

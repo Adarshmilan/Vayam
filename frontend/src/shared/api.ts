@@ -14,6 +14,20 @@ export async function initAuth() {
 }
 
 const userKey = 'vayam:demo'
+export const usbTest = import.meta.env.MODE === 'usb-apk'
+export const previewOnly = import.meta.env.MODE === 'preview-apk'
+export const offlineDemo = previewOnly || sessionStorage.getItem('vayam:mode') === 'demo'
+export const demoStore = 'vayam:preview-v2'
+
+// A fresh page clears any in-flight audio, auth listeners and previous family state.
+export function toggleDemo() {
+  sessionStorage.removeItem(demoStore)
+  sessionStorage.removeItem(userKey)
+  if (offlineDemo) sessionStorage.removeItem('vayam:mode')
+  else sessionStorage.setItem('vayam:mode', 'demo')
+  window.location.replace(window.location.pathname)
+}
+
 export function setProfile(id: string) {
   sessionStorage.setItem(userKey, id)
 }
@@ -24,8 +38,8 @@ export async function api<T = void>(
   body?: object | FormData,
   signal?: AbortSignal,
 ): Promise<T> {
-  if (import.meta.env.MODE === 'preview-apk') {
-    const { preview } = await import('./preview')
+  if (offlineDemo) {
+    const { preview } = await import('../demo/preview')
     return preview(sessionStorage.getItem(userKey) || 'adarsh', path, method, body) as T
   }
   const headers = new Headers()
@@ -43,7 +57,7 @@ export async function api<T = void>(
   const multipart = body instanceof FormData
   if (body && !multipart) headers.set('Content-Type', 'application/json')
   const base = import.meta.env.VITE_API_BASE || '/api'
-  if (import.meta.env.MODE === 'android' && !base.startsWith('https://')) {
+  if ((usbTest || import.meta.env.MODE === 'android') && !base.startsWith('https://')) {
     throw new Error('This build needs a hosted HTTPS API.')
   }
   const res = await fetch(base + path, {

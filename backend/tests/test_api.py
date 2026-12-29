@@ -54,12 +54,23 @@ async def api(app):
         yield call
 
 
-async def test_bengali_profile_renders_family_suggestions(api):
-    await api("me", "adarsh", {"language": "bn"}, "PATCH")
+@pytest.mark.parametrize(
+    "language, memory, event",
+    [
+        ("bn", "কথা বলুন", "শুভেচ্ছা"),
+        ("gu", "વાત કરો", "શુભેચ્છા"),
+        ("kn", "ಮಾತನಾಡಿ", "ಶುಭ"),
+        ("ml", "സംസാരിക്കൂ", "ആശംസകൾ"),
+        ("or", "କଥା ହୁଅନ୍ତୁ", "ଶୁଭେଚ୍ଛା"),
+        ("pa", "ਗੱਲ ਕਰੋ", "ਸ਼ੁਭਕਾਮਨਾਵਾਂ"),
+    ],
+)
+async def test_profile_language_updates_family_suggestions(api, language, memory, event):
+    await api("me", "adarsh", {"language": language}, "PATCH")
     state = await api()
-    assert state["me"]["language"] == "bn"
-    assert "কথা বলুন" in state["inbox"][0]["text"]
-    assert "শুভেচ্ছা" in state["inbox"][1]["text"]
+    assert state["me"]["language"] == language
+    assert memory in state["inbox"][0]["text"]
+    assert event in state["inbox"][1]["text"]
     assert (await api(user="grandpa"))["me"]["language"] == "hi"
 
 
@@ -71,8 +82,13 @@ async def test_demo_start(api):
     state = await api()
     assert [member["id"] for member in state["members"]] == ["adarsh", "grandpa", "dad", "mom"]
     assert [nudge["kind"] for nudge in state["inbox"]] == ["memory", "event"]
-    assert len(state["items"]) == 5
-    assert len(state["reminders"]) == 1
+    assert len(state["items"]) == 7
+    assert {r["text"] for r in state["reminders"]} == {
+        "Call Grandpa",
+        "Scan the old family photos",
+        "Ask Mom for her mango pickle recipe",
+    }
+    assert not (await api(user="dad"))["reminders"]
     assert "quiet_start" not in state["members"][0]
     assert (await api(user="priya"))["family"] is None
     await api(user="missing", status=401)

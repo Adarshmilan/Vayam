@@ -8,6 +8,7 @@ import httpx
 from pydantic import ValidationError
 
 from .ai_assistant import Candidate, Completion, Reply, demo_chat, grounded_event, phrase, validated
+from .languages import REPLY_LANGUAGES, sarvam_locale
 
 __all__ = ["AIError", "Candidate", "Reply", "Sarvam"]
 
@@ -50,25 +51,6 @@ meeting candidate with when "tomorrow at 10 AM". Resolve tomorrow relative to Lo
 
 class AIError(Exception):
     """A safe error message for the API. Provider responses may contain private information."""
-
-
-REPLY_LANGUAGES = {
-    "en": "English",
-    "hi": "Hindi in Devanagari",
-    "bn": "Bengali in Bengali script",
-    "bho": "Bhojpuri in Devanagari",
-    "mr": "Marathi in Devanagari",
-    "ta": "Tamil in Tamil script",
-    "te": "Telugu in Telugu script",
-}
-
-
-def _code(language: str) -> str:
-    code = language.lower().split("-")[0]
-    # Sarvam speech and Mayura have no dedicated Bhojpuri locale.
-    if code == "bho":
-        return "hi-IN"
-    return f"{code}-IN" if code in REPLY_LANGUAGES else "en-IN"
 
 
 def _value(payload: dict, key: str) -> str:
@@ -130,7 +112,7 @@ class Sarvam:
         elder: bool = False,
         members: dict[str, str] | None = None,
     ) -> Reply:
-        hi = _code(language) == "hi-IN"
+        hi = sarvam_locale(language) == "hi-IN"
         now = now or datetime.now(ZoneInfo("Asia/Kolkata"))
         if now.tzinfo is None:
             raise ValueError("A timezone-aware current time is required")
@@ -186,7 +168,9 @@ class Sarvam:
             data={
                 "model": "saaras:v4",
                 "mode": "transcribe",
-                "language_code": "unknown" if language in {"auto", "unknown"} else _code(language),
+                "language_code": "unknown"
+                if language in {"auto", "unknown"}
+                else sarvam_locale(language),
             },
         )
         return _value(result, "transcript")
@@ -197,7 +181,7 @@ class Sarvam:
             json={
                 "model": "bulbul:v4-flash",
                 "text": text,
-                "language_code": _code(language),
+                "language_code": sarvam_locale(language),
                 "output_audio_codec": "wav",
                 "pace": 0.95,
             },
@@ -211,7 +195,7 @@ class Sarvam:
             raise AIError("Sarvam returned unreadable audio. Please try again.") from None
 
     async def translate(self, text: str, language: str) -> str:
-        target = _code(language)
+        target = sarvam_locale(language)
         if not self.enabled:
             return phrase(text, target == "hi-IN") if target in {"en-IN", "hi-IN"} else text
         result = await self._post(
