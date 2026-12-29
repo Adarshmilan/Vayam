@@ -100,6 +100,39 @@
 .chat-provider {
   margin-right: auto;
 }
+.assistant-chat .live-trigger {
+  background: var(--mint);
+  color: var(--green);
+  width: auto;
+  padding: 8px 12px;
+  min-height: 44px;
+}
+.live-dialog {
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+.live-dialog .live-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.live-dialog .live-actions button {
+  width: auto;
+  min-height: 46px;
+  padding-inline: 16px;
+  border: 1px solid var(--line);
+}
+@media (max-width: 650px) {
+  .with-live-voice .chat-provider {
+    display: none;
+  }
+  .with-live-voice .chat-privacy {
+    margin-right: auto;
+  }
+  .chat-toolbar.with-live-voice {
+    flex-wrap: wrap;
+  }
+}
 .chat-provider::before {
   content: '·';
   margin-right: 6px;

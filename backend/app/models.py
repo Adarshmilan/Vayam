@@ -17,7 +17,7 @@ def uid() -> str:
 
 
 class Timestamp(TypeDecorator):
-    """Supabase stores UTC without an offset. Python uses timezone-aware UTC."""
+    """Both SQLite and PostgreSQL store naive UTC. Python always sees aware UTC."""
 
     impl = DateTime
     cache_ok = True
@@ -48,8 +48,7 @@ class Profile(Base):
     __tablename__ = "profiles"
 
     id: Mapped[str] = mapped_column(primary_key=True)
-    # Existing profiles require this legacy column. It never controls access.
-    _legacy_flag: Mapped[bool] = mapped_column("demo", default=False)
+    demo: Mapped[bool] = mapped_column(default=False)
     family_id: Mapped[str | None] = mapped_column(ForeignKey("families.id"), index=True)
     name: Mapped[str]
     relation: Mapped[str] = mapped_column(default="Member")

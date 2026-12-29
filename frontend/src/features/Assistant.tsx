@@ -1,10 +1,11 @@
-import { locale, translate } from '../shared/languages'
+import { useApp } from '../shared/context'
+import { locale } from '../i18n/languages'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
   Bell,
   BookHeart,
-  BriefcaseBusiness,
+  Video,
   ChevronRight,
   LoaderCircle,
   LockKeyhole,
@@ -18,26 +19,20 @@ import {
   X,
 } from 'lucide-react'
 import { api } from '../shared/api'
-import type { State } from '../shared/types'
-import { recordingLimit, useDictation, usePlayback } from '../shared/voice'
+import { familyCall } from '../shared/familyCall'
+import { recordingLimit, useDictation, usePlayback } from '../voice/speech'
 import './assistant.css'
+import { LiveVoice } from './LiveVoice'
 
 interface AssistantProps {
-  state: State
-  sarvam: boolean
-  refresh: () => Promise<void>
-  review: (id: string) => void
   initialText?: string
   voiceOpen?: boolean
 }
 
 const starters = {
-  interview: {
-    Icon: BriefcaseBusiness,
-    en: 'Interview prep',
-    hi: 'इंटरव्यू की तैयारी',
-    prompt: 'I have my first job interview tomorrow at 10 AM. Help me prepare.',
-    promptHi: 'कल सुबह 10 बजे मेरा पहला इंटरव्यू है। तैयारी में मदद करें।',
+  familyCall: {
+    Icon: Video,
+    ...familyCall,
   },
   reminder: {
     Icon: Bell,
@@ -72,15 +67,12 @@ function Wave() {
   )
 }
 
-export default function Assistant(props: AssistantProps) {
-  // Switching accounts must not carry a local draft or pending request across.
-  return <Conversation key={props.state.me.id} {...props} />
-}
-
-function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }: AssistantProps) {
+export default function Assistant({ initialText, voiceOpen }: AssistantProps) {
+  const { state, config, refresh, show, t } = useApp()
+  const { sarvam } = config
+  const liveVoice = !config.demo && config.voice_agent
   const { me, messages } = state
   const hi = me.language === 'hi'
-  const t = (en: string, hindi: string) => translate(me.language, en, hindi)
   const [text, setText] = useState(initialText ?? '')
   const [showMic, setShowMic] = useState(Boolean(voiceOpen))
   const [aloud, setAloud] = useState(me.elder)
@@ -107,7 +99,7 @@ function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }
   const tooLong = text.trim().length > 4000
   const lastId = messages.at(-1)?.id
   const greeting = t('Hello', 'नमस्ते') + ', ' + me.name + '!'
-  const quickStart = [me.elder ? starters.day : starters.interview, starters.reminder, starters.memory]
+  const quickStart = [me.elder ? starters.day : starters.familyCall, starters.reminder, starters.memory]
   const cancelLabel = hi ? 'रद्द करें' : 'Cancel'
   const clearLabel = hi ? 'चैट मिटाएँ' : 'Clear chat'
   const talkLabel = t('Tap to speak', 'बोलने के लिए टैप करें')
@@ -195,11 +187,14 @@ function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }
       lang={me.language}
       aria-label={hi ? 'निजी AI चैट' : 'Private AI chat'}
     >
-      <div className="chat-toolbar">
+      <div className={'chat-toolbar' + (liveVoice ? ' with-live-voice' : '')}>
         <span className="chat-privacy">
           <LockKeyhole /> {t('Private chat', 'निजी चैट')}
         </span>
         <span className="chat-provider">{sarvam ? 'Sarvam AI' : hi ? 'डेमो' : 'Demo replies'}</span>
+        {liveVoice && (
+          <LiveVoice language={me.language} disabled={busy || showMic} onOpen={playback.stop} />
+        )}
         <button
           type="button"
           className="chat-aloud"
@@ -303,7 +298,7 @@ function Conversation({ state, sarvam, refresh, review, initialText, voiceOpen }
                   <button
                     className="chat-primary"
                     disabled={busy || showMic}
-                    onClick={() => review(item.id)}
+                    onClick={() => show({ kind: 'review', id: item.id })}
                   >
                     {t('Review sharing', 'साझा करने से पहले देखें')} <ChevronRight />
                   </button>

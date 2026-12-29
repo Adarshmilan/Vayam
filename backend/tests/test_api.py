@@ -1,66 +1,76 @@
-"""Exercise the API with disposable in-memory storage and no external requests."""
+"""End-to-end requests with a fresh SQLite database, without any real service calls."""
 
 from datetime import timedelta
 from unittest.mock import AsyncMock
 
+import httpx
 import pytest
-from fastapi import HTTPException
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
-from sqlalchemy.pool import StaticPool
+from sqlalchemy import select
 
 from app import auth
-from app.database import transaction
-from app.models import Base, ConsentLog, Nudge, Profile, now
-from app.proposals import Proposal, Reply
-from app.scheduler import deliver, process_jobs
+from app.database import Settings, transaction
+from app.main import create_app
+from app.models import ConsentLog, Nudge, Profile, now
+from app.scheduler import deliver, in_quiet_hours, process_jobs
+
+pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture
-def client(monkeypatch):
-    # Import with test settings, so pytest also works on a checkout with no .env.
-    monkeypatch.setenv("SUPABASE_URL", "https://test.invalid")
-    monkeypatch.setenv("SUPABASE_ANON_KEY", "test-key")
-    monkeypatch.setenv("DATABASE_URL", "postgresql://test.invalid/postgres")
-    monkeypatch.setenv("SARVAM_API_KEY", "test-key")
-    from app import main
+def anyio_backend():
+    return "asyncio"
 
-    # Use one temporary connection for the test client and its request threads.
-    engine = create_engine(
-        "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
+
+@pytest.fixture
+def app(tmp_path):
+    return create_app(
+        Settings(
+            _env_file=None,
+            database_url=f"sqlite:///{tmp_path}/demo.db",
+            demo_mode=True,
+            sarvam_api_key=None,
+        )
     )
-    Base.metadata.create_all(engine)
-    monkeypatch.setattr(main, "connect", lambda settings: engine)
-
-    async def verify(settings, authorization):
-        if not authorization or not authorization.startswith("Bearer "):
-            raise HTTPException(401)
-        return {"id": authorization.split()[1]}
-
-    monkeypatch.setattr(auth, "authenticated_user", verify)
-    app = main.create_app()
-    app.state.ai.chat = AsyncMock(side_effect=AssertionError("Unexpected chat request"))
-    app.state.ai.translate = AsyncMock(return_value="यात्रा")
-    with TestClient(app) as client:
-        yield client
 
 
-def token(user):
-    return {"Authorization": f"Bearer {user}"}
+@pytest.fixture
+async def api(app):
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test/api/"
+        ) as client,
+    ):
+
+        async def call(path="state", user="adarsh", data=None, method="GET", status=None):
+            response = await client.request(method, path, headers={"X-Demo-User": user}, json=data)
+            if status:
+                assert response.status_code == status, response.text
+            else:
+                assert response.is_success, response.text
+            if response.content:
+                return response.json()
+
+        yield call
 
 
-<<<<<<< HEAD
-def state(client, user):
-    result = client.get("/api/state", headers=token(user))
-    assert result.is_success, result.text
-    return result.json()
-=======
-async def test_bengali_profile_renders_family_suggestions(api):
-    await api("me", "adarsh", {"language": "bn"}, "PATCH")
+@pytest.mark.parametrize(
+    "language, memory, event",
+    [
+        ("bn", "কথা বলুন", "শুভেচ্ছা"),
+        ("gu", "વાત કરો", "શુભેચ્છા"),
+        ("kn", "ಮಾತನಾಡಿ", "ಶುಭ"),
+        ("ml", "സംസാരിക്കൂ", "ആശംസകൾ"),
+        ("or", "କଥା ହୁଅନ୍ତୁ", "ଶୁଭେଚ୍ଛା"),
+        ("pa", "ਗੱਲ ਕਰੋ", "ਸ਼ੁਭਕਾਮਨਾਵਾਂ"),
+    ],
+)
+async def test_profile_language_updates_family_suggestions(api, language, memory, event):
+    await api("me", "adarsh", {"language": language}, "PATCH")
     state = await api()
-    assert state["me"]["language"] == "bn"
-    assert "কথা বলুন" in state["inbox"][0]["text"]
-    assert "শুভেচ্ছা" in state["inbox"][1]["text"]
+    assert state["me"]["language"] == language
+    assert memory in state["inbox"][0]["text"]
+    assert event in state["inbox"][1]["text"]
     assert (await api(user="grandpa"))["me"]["language"] == "hi"
 
 
@@ -68,161 +78,234 @@ async def test_demo_start(api):
     assert await api("health") == {"status": "ok", "database": "sqlite"}
     config = await api("config")
     assert config["demo"] and not config["sarvam"]
-    assert len(config["profiles"]) == 6
+    assert len(config["profiles"]) == 7
     state = await api()
-    assert [member["id"] for member in state["members"]] == ["adarsh", "grandpa", "dad", "mom"]
+    assert [member["id"] for member in state["members"]] == [
+        "adarsh",
+        "grandpa",
+        "dad",
+        "mom",
+        "arpan",
+    ]
     assert [nudge["kind"] for nudge in state["inbox"]] == ["memory", "event"]
-    assert len(state["items"]) == 5
-    assert len(state["reminders"]) == 1
+    assert len(state["items"]) == 8
+    arpan = await api(user="arpan")
+    assert arpan["me"]["name"] == "Arpan"
+    assert arpan["family"] == state["family"]
+    assert not arpan["reminders"]
+    assert {r["text"] for r in state["reminders"]} == {
+        "Call Grandpa",
+        "Scan the old family photos",
+        "Ask Mom for her mango pickle recipe",
+    }
+    assert not (await api(user="dad"))["reminders"]
     assert "quiet_start" not in state["members"][0]
     assert (await api(user="priya"))["family"] is None
     await api(user="missing", status=401)
->>>>>>> 9124f299151dd9c9e2a43fd17d9fddc928a59ff1
 
 
-def post(client, user, path, data=None, status=200):
-    response = client.post(f"/api/{path}", json=data, headers=token(user))
-    assert response.status_code == status, response.text
-    if response.content:
-        return response.json()
+async def test_private_to_targeted_sharing_then_revoke(api):
+    await api("me", "grandpa", {"quiet_start": "00:00", "quiet_end": "00:00"}, "PATCH")
+    text = "I have a family video call tomorrow at 10 AM. Everyone will bring an old photo."
+    reply = await api("chat", "adarsh", {"text": text}, "POST")
+    pk = reply["item_id"]
+    state = await api()
+    assert [entry["role"] for entry in state["messages"]] == ["user", "assistant"]
+    item = state["items"][0]
+    assert item["id"] == pk and item["status"] == "draft"
+    assert pk not in str(await api(user="grandpa"))
+    await api(f"items/{pk}/private", method="POST")
+    assert pk not in str(await api(user="grandpa"))
 
-
-def household(client, owner, *others):
-    post(client, owner, "families", {"name": "Home", "relation": "Member"})
-    for user in others:
-        code = post(client, owner, "invites")["code"]
-        post(client, user, "join", {"code": code, "relation": "Member"}, 204)
-
-
-def test_empty_start_and_first_sign_in(client):
-    assert client.get("/api/config").json() == {"demo": False, "profiles": [], "sarvam": True}
-    assert client.get("/api/health").is_success
-    assert client.get("/api/state", headers={"X-Demo-User": "a"}).status_code == 401
-    with transaction(client.app.state.engine) as db:
-        for table in Base.metadata.sorted_tables:
-            assert db.scalar(select(1).select_from(table)) is None
-    view = state(client, "a")
-    assert view["family"] is None and len(view["members"]) == 1
-    assert not any(view[key] for key in ("messages", "reminders", "inbox", "items"))
-    assert state(client, "a") == view
-
-
-def test_one_use_invite_and_family_boundaries(client):
-    household(client, "a")
-    code = post(client, "a", "invites")["code"]
-    join = {"code": code.lower(), "relation": "Sibling"}
-    post(client, "b", "join", join, 204)
-    post(client, "c", "join", join, 404)
-    household(client, "c")
-    post(client, "c", "join", join, 409)
-    assert len(state(client, "b")["members"]) == 2
-    fields = {"subject_id": "a", "summary": "Trip"}
-    pk = post(client, "a", "items", {**fields, "kind": "memory"})["id"]
-    for audience in ([], ["a"], ["b", "c"]):
-        post(client, "a", f"items/{pk}/share", {**fields, "recipient_ids": audience}, 422)
-    assert client.delete(f"/api/items/{pk}", headers=token("c")).status_code == 404
-
-
-def test_chat_event_requires_sharing_and_can_be_revoked(client):
-    household(client, "a", "b", "c")
-    prefs = {"language": "hi", "quiet_start": "00:00", "quiet_end": "00:00"}
-    assert client.patch("/api/me", headers=token("b"), json=prefs).is_success
-    date = now() + timedelta(hours=8)
-    event = Proposal(
-        kind="event", summary="Vacation", subject=None, event_time=date, when="in 8 hours"
-    )
-    client.app.state.ai.chat.side_effect = [Reply("Enjoy!", event)]
-    pk = post(client, "a", "chat", {"text": "My vacation starts in 8 hours."})["item_id"]
-    mine = state(client, "a")
-    assert mine["items"][0]["status"] == "draft" and not mine["reminders"]
-    assert len(mine["messages"]) == 2
-    post(client, "a", f"items/{pk}/private")
-    assert not state(client, "b")["items"]
-    data = {
-        "subject_id": "a",
-        "summary": "Trip",
-        "recipient_ids": ["b"],
-        "event_time": date.isoformat(),
+    body = {
+        "summary": item["summary"],
+        "subject_id": "adarsh",
+        "recipient_ids": ["grandpa"],
+        "event_time": (now() + timedelta(hours=12)).isoformat(),
     }
-    post(client, "a", f"items/{pk}/share", data)
-    view = state(client, "b")
-    assert not view["messages"] and "यात्रा" in view["inbox"][0]["text"]
-    assert not state(client, "c")["items"]
-    post(client, "b", f"items/{pk}/revoke", status=404)
-    post(client, "a", f"items/{pk}/revoke")
-    assert not state(client, "b")["inbox"] and not state(client, "b")["items"]
-    assert client.delete("/api/messages", headers=token("a")).is_success
-    assert not state(client, "a")["messages"]
+    await api(f"items/{pk}/share", "adarsh", body, "POST")
+    grandpa = await api(user="grandpa")
+    assert not grandpa["messages"] and not grandpa["reminders"]
+    assert pk in str(grandpa["items"]) and text not in str(grandpa)
+    nudge = next(n for n in grandpa["inbox"] if n["item_id"] == pk)
+    assert "वीडियो कॉल" in nudge["text"]
+    assert pk not in str(await api(user="dad"))
+    await api(f"items/{pk}/share", "adarsh", body, "POST", 409)
+    await api(f"items/{pk}/revoke", "grandpa", method="POST", status=404)
+    await api(f"items/{pk}/revoke", "adarsh", method="POST")
+    assert pk not in str(await api(user="grandpa"))
+    await api(f"inbox/{nudge['id']}/read", "grandpa", method="POST", status=404)
+    await api("messages", method="DELETE")
+    assert not (await api())["messages"]
+    await api(f"items/{pk}", method="DELETE")
+    assert pk not in str(await api())
 
 
-def test_subject_approval_and_audit(client):
-    household(client, "a", "b", "c")
-    fields = {"subject_id": "b", "summary": "School play"}
-    pk = post(client, "a", "items", {**fields, "kind": "memory"})["id"]
+async def test_subject_must_approve_and_can_revoke(api, app):
+    source = {"summary": "A story about a school play", "subject_id": "mom"}
+    pk = (await api("items", "dad", {**source, "kind": "memory"}, "POST"))["id"]
+    assert pk not in str(await api(user="mom"))
     path = f"items/{pk}"
-    body = {**fields, "recipient_ids": ["c"]}
-    post(client, "a", path + "/share", body)
-    assert not state(client, "c")["items"]
-    assert state(client, "b")["items"][0]["status"] == "pending"
-    post(client, "a", path + "/approve", status=403)
-    post(client, "b", path + "/decline")
-    post(client, "a", path + "/share", body)
-    post(client, "b", path + "/approve")
-    assert state(client, "c")["items"][0]["id"] == pk
-    post(client, "b", path + "/revoke")
-    assert not state(client, "c")["items"]
-    with transaction(client.app.state.engine) as db:
+    body = {**source, "recipient_ids": ["adarsh"]}
+    await api(path + "/share", "dad", body, "POST")
+    assert pk not in str(await api())
+    assert (await api(user="mom"))["items"][0]["status"] == "pending"
+    await api(path + "/approve", "dad", method="POST", status=403)
+    await api(path + "/approve", "adarsh", method="POST", status=404)
+    await api(path + "/decline", "mom", method="POST")
+    assert pk not in str(await api())
+    await api(path + "/share", "dad", body, "POST")
+    await api(path + "/approve", "mom", method="POST")
+    assert pk in str((await api())["items"])
+    await api(path + "/revoke", "mom", method="POST")
+    assert pk not in str(await api())
+    with transaction(app.state.engine) as db:
         actions = db.scalars(select(ConsentLog.action).order_by(ConsentLog.created_at)).all()
-        assert actions == ["share", "decline", "share", "approve", "revoke"]
-        assert db.scalar(select(Nudge)) is None
+        assert list(actions) == ["share", "decline", "share", "approve", "revoke"]
+        assert not db.scalar(select(Nudge).where(Nudge.item_id == pk))
 
 
-def test_personal_reminders_and_checkins(client):
-    household(client, "a", "b")
+async def test_create_join_and_prevent_cross_family_sharing(api):
+    code = (await api("invites", method="POST"))["code"]
+    join = {"code": code.lower(), "relation": "Cousin"}
+    await api("join", "priya", join, "POST")
+    assert not (await api(user="priya"))["items"]
+    await api("join", "arjun", join, "POST", 404)
+    await api("families", "arjun", {"name": "New family", "relation": "Son"}, "POST")
+    await api("join", "arjun", join, "POST", 409)
+    fields = {"summary": "Our story", "subject_id": "adarsh"}
+    pk = (await api("items", "adarsh", {**fields, "kind": "memory"}, "POST"))["id"]
+    for recipients in ([], ["adarsh"], ["mom", "arjun"]):
+        body = {**fields, "recipient_ids": recipients}
+        await api(f"items/{pk}/share", "adarsh", body, "POST", 422)
+    await api(f"items/{pk}", "arjun", method="DELETE", status=404)
+    assert pk not in str(await api(user="arjun"))
+
+
+async def test_reminders_are_personal_and_checkins_are_opt_in(api, app):
     prefs = {"quiet_start": "00:00", "quiet_end": "00:00", "checkin_time": "00:00"}
-    client.patch("/api/me", headers=token("a"), json=prefs)
-    task = Proposal(kind="reminder", summary="Pack", subject=None, event_time=now(), when="now")
-    client.app.state.ai.chat.side_effect = [Reply("Okay", task)]
-    post(client, "a", "chat", {"text": "Remind me to pack."})
-    mine = state(client, "a")
-    pk = mine["reminders"][0]["id"]
-    assert mine["inbox"][0]["kind"] == "reminder" and not mine["items"]
-    assert not state(client, "b")["reminders"]
-    url = f"/api/reminders/{pk}"
-    assert client.patch(url, headers=token("b"), json={"done": True}).status_code == 404
-    assert client.patch(url, headers=token("a"), json={"done": True}).is_success
-    assert not state(client, "a")["inbox"]
-    client.patch("/api/me", headers=token("a"), json={"checkins": True})
+    await api("me", "mom", prefs, "PATCH")
+    await api("chat", "mom", {"text": "Remind me to call home tomorrow at 6 PM."}, "POST")
+    assert len((await api(user="mom"))["reminders"]) == 1
+    data = {"text": "Take a break", "due_at": now().isoformat()}
+    pk = (await api("reminders", "mom", data, "POST"))["id"]
+    process_jobs(app.state.engine)
+    assert [n["kind"] for n in (await api(user="mom"))["inbox"]] == ["reminder"]
+    await api(f"reminders/{pk}", "dad", {"done": True}, "PATCH", 404)
+    await api(f"reminders/{pk}", "mom", {"done": True}, "PATCH")
+    assert not (await api(user="mom"))["inbox"]
+    await api(f"reminders/{pk}", "mom", method="DELETE")
+    await api("me", "mom", {"checkins": True}, "PATCH")
     for _ in range(2):
-        process_jobs(client.app.state.engine)
-        assert [job["kind"] for job in state(client, "a")["inbox"]] == ["checkin"]
-    client.patch("/api/me", headers=token("a"), json={"checkins": False})
-    assert not state(client, "a")["inbox"]
+        process_jobs(app.state.engine)
+        assert [n["kind"] for n in (await api(user="mom"))["inbox"]] == ["checkin"]
+    await api("me", "mom", {"checkins": False}, "PATCH")
+    assert not (await api(user="mom"))["inbox"]
 
 
-def test_quiet_hours_and_feedback(client):
-    household(client, "a", "b")
-    fields = {
-        "subject_id": "a",
-        "summary": "Trip",
-        "event_time": (now() + timedelta(hours=1)).isoformat(),
+async def test_quiet_hours_snooze_feedback_and_mute(api, app):
+    job = (await api())["inbox"][0]
+    path = f"inbox/{job['id']}"
+    await api(path + "/read", "dad", method="POST", status=404)
+    for action in ["read", "useful", "connected", "snooze"]:
+        await api(path + "/" + action, method="POST")
+    assert job["id"] not in str((await api())["inbox"])
+    with transaction(app.state.engine) as db:
+        record = db.get(Nudge, job["id"])
+        assert record.useful and record.connected and not record.read
+        me = db.get(Profile, "adarsh")
+        assert in_quiet_hours(me, "23:00")
+        assert in_quiet_hours(me, "05:00")
+        assert not in_quiet_hours(me, "08:00")
+        me.quiet_start = me.quiet_end
+        deliver(db, me, now() + timedelta(hours=2))
+    await api(path + "/mute", method="POST")
+    assert job["person_id"] in (await api())["me"]["muted_ids"]
+    assert job["id"] not in str((await api())["inbox"])
+    await api("me", "adarsh", {"muted_ids": []}, "PATCH")
+    await api(path + "/dismiss", method="POST")
+    assert job["id"] not in str((await api())["inbox"])
+
+
+async def test_hosted_mode_ignores_demo_headers(tmp_path, monkeypatch):
+    app = create_app(
+        Settings(
+            _env_file=None,
+            database_url=f"sqlite:///{tmp_path}/hosted.db",
+            demo_mode=False,
+            supabase_url="https://example.invalid",
+            supabase_anon_key="placeholder",
+            sarvam_api_key=None,
+        )
+    )
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://test/api/",
+            headers={"X-Demo-User": "adarsh"},
+        ) as client,
+    ):
+        assert not (await client.get("config")).json()["profiles"]
+        assert (await client.get("state")).status_code == 401
+        monkeypatch.setattr(
+            auth,
+            "authenticated_user",
+            AsyncMock(return_value={"id": "verified", "user_metadata": {"name": "Rohan"}}),
+        )
+        state = (await client.get("state")).json()
+        assert state["me"]["id"] == "verified" and state["family"] is None
+        assert not state["items"] and not state["inbox"]
+
+
+async def test_reject_bad_inputs_and_missing_voice_credentials(api):
+    for body in [
+        {"language": None},
+        {"quiet_start": "24:30"},
+        {"timezone": "bad/zone"},
+        {"family_id": "other"},
+    ]:
+        await api("me", "dad", body, "PATCH", 422)
+    await api("reminders", "mom", {"text": "Walk", "due_at": "2030-08-02T10:00:00"}, "POST", 422)
+    error = await api("speak", "mom", {"text": "Testing"}, "POST", 502)
+    assert "key" in error["detail"].lower()
+
+
+async def test_private_edits_visible_only_to_author(api):
+    fields = {"summary": "Career plans", "subject_id": "adarsh", "event_time": None}
+    pk = (await api("items", "adarsh", {**fields, "kind": "event"}, "POST"))["id"]
+    changes = {
+        "summary": "A new role",
+        "subject_id": "mom",
+        "event_time": (now() + timedelta(days=2)).isoformat(),
     }
-    pk = post(client, "a", "items", {**fields, "kind": "event"})["id"]
-    post(client, "a", f"items/{pk}/share", {**fields, "recipient_ids": ["b"]})
-    with transaction(client.app.state.engine) as db:
-        user = db.get(Profile, "b")
-        user.timezone = "UTC"
-        after = db.scalar(select(Nudge).where(Nudge.phase == "after"))
-        day = now() + timedelta(days=1)
-        deliver(db, user, day.replace(hour=5))
-        assert after.delivered_at is None
-        deliver(db, user, day.replace(hour=12))
+    await api(f"items/{pk}/private", "adarsh", changes, "POST")
+    item = (await api())["items"][0]
+    assert item["summary"] == changes["summary"] and item["subject_id"] == "mom"
+    assert item["event_time"] and item["status"] == "private"
+    assert pk not in str(await api(user="mom"))
+    await api(f"items/{pk}/private", "mom", changes, "POST", 404)
+    await api(f"items/{pk}/private", "adarsh", {**changes, "subject_id": "priya"}, "POST", 422)
+    await api(f"items/{pk}/share", "adarsh", {**changes, "recipient_ids": ["dad"]}, "POST")
+    await api(f"items/{pk}/private", "adarsh", fields, "POST", 409)
+
+
+async def test_after_event_and_overnight_checkin(api, app):
+    item = next(i for i in (await api())["items"] if i["kind"] == "event")
+    with transaction(app.state.engine) as db:
+        after = db.scalar(select(Nudge).where(Nudge.item_id == item["id"], Nudge.phase == "after"))
+        me = db.get(Profile, "adarsh")
+        me.quiet_start = me.quiet_end
+        deliver(db, me, after.due_at)
         assert after.delivered_at is not None
-        path = f"inbox/{after.id}/"
-    post(client, "a", path + "read", status=404)
-    for action in ["useful", "connected", "mute", "snooze"]:
-        post(client, "b", path + action, status=204)
-    with transaction(client.app.state.engine) as db:
-        job = db.scalar(select(Nudge).where(Nudge.phase == "after"))
-        assert job.useful and job.connected and not job.read
-        assert "a" in db.get(Profile, "b").muted_ids
+
+        dad = db.get(Profile, "dad")
+        dad.timezone = "UTC"
+        dad.checkins = True
+        dad.checkin_time = "23:00"
+        morning = now().replace(hour=7, minute=0, second=0)
+        checkin = select(Nudge).where(Nudge.user_id == "dad", Nudge.kind == "checkin")
+        deliver(db, dad, morning - timedelta(minutes=1))
+        assert db.scalar(checkin) is None
+        deliver(db, dad, morning)
+        assert db.scalar(checkin).delivered_at == morning

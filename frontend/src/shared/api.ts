@@ -14,6 +14,20 @@ export async function initAuth() {
 }
 
 const userKey = 'vayam:demo'
+export const usbTest = import.meta.env.MODE === 'usb-apk'
+export const previewOnly = import.meta.env.MODE === 'preview-apk'
+export const offlineDemo = previewOnly || sessionStorage.getItem('vayam:mode') === 'demo'
+export const demoStore = 'vayam:preview-v2'
+
+// A fresh page clears any in-flight audio, auth listeners and previous family state.
+export function toggleDemo() {
+  sessionStorage.removeItem(demoStore)
+  sessionStorage.removeItem(userKey)
+  if (offlineDemo) sessionStorage.removeItem('vayam:mode')
+  else sessionStorage.setItem('vayam:mode', 'demo')
+  window.location.replace(window.location.pathname)
+}
+
 export function setProfile(id: string) {
   sessionStorage.setItem(userKey, id)
 }
@@ -24,6 +38,11 @@ export async function api<T = void>(
   body?: object | FormData,
   signal?: AbortSignal,
 ): Promise<T> {
+  const profile = sessionStorage.getItem(userKey) || 'adarsh'
+  if (offlineDemo) {
+    const { preview } = await import('../demo/preview')
+    return preview(profile, path, method, body) as T
+  }
   const headers = new Headers()
   if (path !== '/config') {
     if (supabase) {
@@ -33,12 +52,15 @@ export async function api<T = void>(
       if (!session) throw new Error('Please sign in again.')
       headers.set('Authorization', 'Bearer ' + session.access_token)
     } else {
-      headers.set('X-Demo-User', sessionStorage.getItem(userKey) || 'adarsh')
+      headers.set('X-Demo-User', profile)
     }
   }
   const multipart = body instanceof FormData
   if (body && !multipart) headers.set('Content-Type', 'application/json')
   const base = import.meta.env.VITE_API_BASE || '/api'
+  if ((usbTest || import.meta.env.MODE === 'android') && !base.startsWith('https://')) {
+    throw new Error('This build needs a hosted HTTPS API.')
+  }
   const res = await fetch(base + path, {
     method,
     headers,

@@ -1,4 +1,4 @@
-import { locale } from './languages'
+import { locale } from '../i18n/languages'
 import { createContext, useContext } from 'react'
 import type { Config, Me, State } from './types'
 

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api } from './api'
-import type { Language } from './types'
-
-import { speechLocale } from './languages'
+import { api } from '../shared/api'
+import type { Language } from '../shared/types'
+import { languages, speechLanguage, speechLocale } from '../i18n/languages'
 
 // Release the device, object URL and pending callbacks together, including when
 // the user switches profiles or leaves the current screen mid-request.
@@ -60,7 +59,9 @@ export function usePlayback(language: Language, sarvam: boolean) {
           finish(
             hi
               ? 'इस डिवाइस पर हिंदी की ऑफ़लाइन आवाज़ उपलब्ध नहीं है।'
-              : 'No offline English voice is available on this device.',
+              : 'No offline ' +
+                  languages[speechLanguage(language)][1] +
+                  ' voice is available on this device.',
           )
           return
         }

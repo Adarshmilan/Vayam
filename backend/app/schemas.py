@@ -11,10 +11,11 @@ from pydantic import (
     model_validator,
 )
 
+from .languages import Language
+
 Name = Annotated[str, StringConstraints(min_length=1, max_length=80)]
 Summary = Annotated[str, StringConstraints(min_length=1, max_length=500)]
 Clock = Annotated[str, StringConstraints(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")]
-Language = Literal["en", "hi", "bn", "bho", "mr", "ta", "te"]
 
 
 class Form(BaseModel):
@@ -139,6 +140,13 @@ class ReminderView(PublicView):
     text: str
     due_at: AwareDatetime | None
     done: bool
+
+
+class PublicConfig(BaseModel):
+    demo: bool
+    sarvam: bool
+    voice_agent: bool
+    profiles: list[Member]
 
 
 class NudgeView(BaseModel):

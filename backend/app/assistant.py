@@ -38,27 +38,26 @@ async def chat(body: Chat, me: User, db: DB, request: Request):
     )
     for role, text in (("user", body.text), ("assistant", result.reply)):
         db.add(Message(user_id=me.id, role=role, text=text, created_at=now()))
-    # Reminders belong to the sender. Only events and memories become reviewable drafts.
+    item_id = None
     candidate = result.candidate
-    if candidate is None:
-        return {"reply": result.reply, "item_id": None}
-    if candidate.kind == "reminder":
-        save_reminder(
-            db, me.id, ReminderCreate(text=candidate.summary, due_at=candidate.event_time)
-        )
-        return {"reply": result.reply, "item_id": None}
-
-    item = Item(
-        owner_id=me.id,
-        family_id=me.family_id,
-        subject_id=result.subject_id or me.id,
-        kind=candidate.kind,
-        summary=candidate.summary,
-        event_time=candidate.event_time,
-    )
-    db.add(item)
-    db.flush()
-    return {"reply": result.reply, "item_id": item.id}
+    if candidate:
+        if candidate.kind == "reminder":
+            save_reminder(
+                db, me.id, ReminderCreate(text=candidate.summary, due_at=candidate.event_time)
+            )
+        elif candidate.subject_id is None or candidate.subject_id in people:
+            item = Item(
+                owner_id=me.id,
+                family_id=me.family_id,
+                subject_id=candidate.subject_id or me.id,
+                kind=candidate.kind,
+                summary=candidate.summary,
+                event_time=candidate.event_time,
+            )
+            db.add(item)
+            db.flush()
+            item_id = item.id
+    return {"reply": result.reply, "item_id": item_id}
 
 
 @router.delete("/messages", status_code=204)

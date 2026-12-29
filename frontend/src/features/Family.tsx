@@ -1,6 +1,6 @@
 import { LanguagePicker } from './LanguagePicker'
-import { languages } from '../shared/languages'
-import { useState, type FormEvent } from 'react'
+import { languages } from '../i18n/languages'
+import { useState } from 'react'
 import {
   Check,
   ChevronRight,
@@ -12,95 +12,11 @@ import {
   UsersRound,
   type LucideIcon,
 } from 'lucide-react'
-import { api, initAuth, setProfile } from '../shared/api'
+import { api, initAuth, offlineDemo, previewOnly, setProfile, toggleDemo } from '../shared/api'
 import { describe, useApp, type Dialog, type Page } from '../shared/context'
-import { Avatar, Brand, Empty, InlineError, Modal, Section, Toggle } from '../shared/ui'
+import { Avatar, Empty, InlineError, Modal, Section, Toggle } from '../shared/ui'
 import { Contacts } from './Home'
 import { ItemList } from './Sharing'
-
-export function SignIn() {
-  const [create, setCreate] = useState(false)
-  const [error, setError] = useState('')
-  const [info, setInfo] = useState('')
-  const [busy, setBusy] = useState(false)
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const fields = new FormData(e.currentTarget)
-    const credentials = {
-      email: String(fields.get('email')).trim(),
-      password: String(fields.get('password')),
-    }
-    setError('')
-    setInfo('')
-    setBusy(true)
-    try {
-      const client = await initAuth()
-      if (create) {
-        const res = await client.auth.signUp({
-          ...credentials,
-          options: {
-            data: { name: String(fields.get('name')).trim() },
-            emailRedirectTo: window.location.origin + '/',
-          },
-        })
-        if (res.error) throw res.error
-        if (!res.data.session) setInfo('Check your email for a confirmation link, then sign in.')
-      } else {
-        const res = await client.auth.signInWithPassword(credentials)
-        if (res.error) throw res.error
-      }
-    } catch (e) {
-      setError(describe(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <div className="center-screen auth">
-      <Brand />
-      <form className="form card" onSubmit={submit}>
-        <div className="auth-image"></div>
-        <h1>{create ? 'Create an account' : 'Welcome back'}</h1>
-        {create && (
-          <label>
-            Your name
-            <input required name="name" maxLength={80} autoComplete="name" />
-          </label>
-        )}
-        <label>
-          Email
-          <input required type="email" name="email" autoComplete="email" />
-        </label>
-        <label>
-          Password
-          <input
-            required
-            minLength={create ? 8 : undefined}
-            type="password"
-            name="password"
-            autoComplete={create ? 'new-password' : 'current-password'}
-          />
-        </label>
-        <InlineError error={error} />
-        {info && <p role="status">{info}</p>}
-        <button className="btn primary" disabled={busy}>
-          {create ? 'Sign up' : 'Sign in'}
-        </button>
-        <button
-          type="button"
-          className="text-link"
-          onClick={() => {
-            setCreate(!create)
-            setInfo('')
-            setError('')
-          }}
-        >
-          {create ? 'Already a member? Sign in' : 'Create a new account'}
-        </button>
-      </form>
-    </div>
-  )
-}
 
 export function Family() {
   const {
@@ -127,10 +43,12 @@ export function Family() {
       <div>
         <div className="toolbar">
           <h2>{family.name}</h2>
-          <button className="btn primary" onClick={() => show({ kind: 'invite' })}>
-            <UserRoundPlus size={18} />
-            {t('Invite member', 'आमंत्रित करें')}
-          </button>
+          {!offlineDemo && (
+            <button className="btn primary" onClick={() => show({ kind: 'invite' })}>
+              <UserRoundPlus size={18} />
+              {t('Invite member', 'आमंत्रित करें')}
+            </button>
+          )}
         </div>
         <div className="people">
           {members.map((m) => (
@@ -288,6 +206,8 @@ function Account() {
     go,
     notify,
   } = useApp()
+  // Use the live profile after a settings edit. The config only loads at startup.
+  const profiles = config.demo ? config.profiles.map((p) => (p.id === me.id ? me : p)) : [me]
   async function logout() {
     const { error } = await (await initAuth()).auth.signOut({ scope: 'local' })
     if (error) notify(describe(error))
@@ -303,13 +223,13 @@ function Account() {
       {config.demo && (
         <p className="hint">
           {t(
-            'This shared demo has no passwords. Use fictional information only.',
-            'डेमो में पासवर्ड नहीं है। केवल काल्पनिक जानकारी दें।',
+            'Choose a fictional profile to see what each person can see.',
+            'परिवार के किसी सदस्य की डेमो प्रोफ़ाइल चुनें।',
           )}
         </p>
       )}
       <div className="menu-list">
-        {(config.demo ? config.profiles : [me]).map((m) => (
+        {profiles.map((m) => (
           <button
             key={m.id}
             onClick={() => {
@@ -319,9 +239,9 @@ function Account() {
               window.location.reload()
             }}
           >
-            <Avatar member={me.id === m.id ? me : m} size={42} />
+            <Avatar member={m} size={42} />
             <span>
-              {m.id === me.id ? me.name : m.name}
+              {m.name}
               <small>
                 {m.relation} · {languages[m.language][0]}
               </small>
@@ -337,6 +257,11 @@ function Account() {
         <button className="btn" onClick={logout}>
           <LogOut />
           {t('Sign out', 'साइन आउट')}
+        </button>
+      )}
+      {offlineDemo && !previewOnly && (
+        <button className="btn" onClick={toggleDemo}>
+          Exit demo
         </button>
       )}
     </Modal>

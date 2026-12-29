@@ -6,14 +6,14 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, func, select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import Engine
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from .ai_assistant import POETRY, phrase
 from .database import transaction
+from .languages import REGIONAL_NUDGES
 from .models import Item, Nudge, Profile, Reminder, now
-from .schemas import ItemView
 
 DAILY_FAMILY_LIMIT = 3
 logger = logging.getLogger(__name__)
@@ -83,19 +83,23 @@ def deliver(db: Session, me: Profile, clock: datetime) -> None:
     # A preferred time inside an overnight quiet period would otherwise never fire.
     checkin = me.quiet_end if in_quiet_hours(me, me.checkin_time) else me.checkin_time
     if me.checkins and hhmm >= checkin:
-        # The daily key prevents duplicate check-ins if two requests arrive together.
-        db.execute(
-            insert(Nudge)
-            .values(
-                user_id=me.id,
-                delivery_key=f"checkin:{me.id}:{local.date()}",
-                kind="checkin",
-                phase="checkin",
-                due_at=clock,
-                expires_at=midnight + timedelta(days=1),
-            )
-            .on_conflict_do_nothing(index_elements=[Nudge.delivery_key])
-        )
+        key = f"checkin:{me.id}:{local.date()}"
+        if not db.scalar(select(Nudge.id).where(Nudge.delivery_key == key)):
+            # A second server may have scheduled the same local day concurrently.
+            try:
+                with db.begin_nested():
+                    db.add(
+                        Nudge(
+                            user_id=me.id,
+                            delivery_key=key,
+                            kind="checkin",
+                            phase="checkin",
+                            due_at=clock,
+                            expires_at=midnight + timedelta(days=1),
+                        )
+                    )
+            except IntegrityError:
+                pass
 
     queued = (
         select(Nudge)
@@ -148,8 +152,6 @@ async def worker(engine: Engine) -> None:
             logger.warning("Scheduler will retry next minute (%s)", type(exc).__name__)
 
 
-<<<<<<< HEAD
-=======
 def memory_prompt(summary: str, name: str, hi: bool) -> str:
     """Base the conversation starter only on the approved topic."""
     poetry = POETRY.search(summary)
@@ -169,52 +171,11 @@ def memory_prompt(summary: str, name: str, hi: bool) -> str:
     return f"{lead} Ask {name} about it next time you talk."
 
 
-# Templates use only the approved summary and the existing family display name.
-REGIONAL_NUDGES = {
-    "bn": {
-        "checkin": "আজ দিনটা কেমন কাটছে? একটু কথা বলি।",
-        "reminder": "মনে রাখবেন — {summary}",
-        "memory": "{summary} — এ নিয়ে {name} এর সঙ্গে কথা বলুন।",
-        "before": "{summary} ({when}) — {name} কে শুভেচ্ছা জানাবেন?",
-        "after": "{summary} — {name} কে জিজ্ঞেস করুন কেমন গেল।",
-    },
-    "bho": {
-        "checkin": "आज के दिन कइसन जात बा? तनी बतियाईं।",
-        "reminder": "याद राखीं — {summary}",
-        "memory": "{summary} — एह बारे में {name} से बतियाईं।",
-        "before": "{summary} ({when}) — {name} के शुभकामना दीं।",
-        "after": "{summary} — {name} से पूछीं कइसन रहल।",
-    },
-    "mr": {
-        "checkin": "आजचा दिवस कसा चाललाय? थोडं बोलूया.",
-        "reminder": "लक्षात ठेवा — {summary}",
-        "memory": "{summary} — याबद्दल {name} यांच्याशी बोला.",
-        "before": "{summary} ({when}) — {name} यांना शुभेच्छा द्या.",
-        "after": "{summary} — कसं झालं ते {name} यांना विचारा.",
-    },
-    "ta": {
-        "checkin": "இன்று உங்கள் நாள் எப்படி இருக்கிறது? கொஞ்சம் பேசலாமா?",
-        "reminder": "நினைவூட்டல் — {summary}",
-        "memory": "{summary} — இதைப் பற்றி {name} உடன் பேசுங்கள்.",
-        "before": "{summary} ({when}) — {name} அவர்களுக்கு வாழ்த்து சொல்லலாமா?",
-        "after": "{summary} — எப்படி இருந்தது என்று {name} அவர்களிடம் கேளுங்கள்.",
-    },
-    "te": {
-        "checkin": "ఈ రోజు ఎలా గడుస్తోంది? కాసేపు మాట్లాడుకుందామా?",
-        "reminder": "గుర్తుంచుకోండి — {summary}",
-        "memory": "{summary} — దీని గురించి {name} తో మాట్లాడండి.",
-        "before": "{summary} ({when}) — {name} కు శుభాకాంక్షలు చెప్పండి.",
-        "after": "{summary} — ఎలా జరిగిందో {name} ను అడగండి.",
-    },
-}
-
-
->>>>>>> 9124f299151dd9c9e2a43fd17d9fddc928a59ff1
 def render(
     job: Nudge,
     me: Profile,
     person: Profile | None,
-    item: ItemView | None,
+    item: Item | None,
     reminder: Reminder | None,
 ) -> dict:
     hi = me.language == "hi"
@@ -240,20 +201,20 @@ def render(
     elif job.kind == "reminder":
         text = ("याद रखें — " if hi else "Reminder — ") + reminder.text
     else:
-        summary = job.translated_text if job.translated_language == me.language else item.summary
+        summary = (
+            job.translated_text
+            if job.translated_language == me.language
+            else phrase(item.summary, hi)
+        )
         if job.phase == "memory":
-            text = (
-                f"{summary.rstrip('।')}। अगली बार {person.name} से इसके बारे में पूछिए।"
-                if hi
-                else f"{summary.rstrip('.')}. Ask {person.name} about it next time you talk."
-            )
+            text = memory_prompt(summary, person.name, hi)
         elif job.phase == "before":
             date = item.event_time.astimezone(ZoneInfo(me.timezone))
             when = date.strftime("%d/%m, %H:%M" if hi else "%d %b, %I:%M %p")
             text = (
-                f"{summary.rstrip('।')} ({when})। {person.name} को शुभकामनाएँ देना चाहेंगे?"
+                f"{summary.rstrip('।')} ({when})। {person.name} से इस बारे में बात करें?"
                 if hi
-                else f"{summary.rstrip('.')} ({when}). Wish {person.name} good luck."
+                else f"{summary.rstrip('.')} ({when}). Would you like to talk to {person.name} about it?"
             )
         else:
             text = (

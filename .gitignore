@@ -24,3 +24,8 @@ playwright-report/
 test-results/
 
 Vayam-source.zip
+*.apk
+*.idsig
+*.aab
+*.jks
+*.keystore

@@ -9,10 +9,10 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
-from . import assistant, family, sharing
+from . import assistant, family, sharing, voice_agent
 from .ai import AIError, Sarvam
 from .auth import DB, User
-from .database import Settings, connect
+from .database import Settings, connect, initialize
 from .models import Nudge, Profile, now
 from .scheduler import worker
 
@@ -24,6 +24,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         engine = connect(settings)
         app.state.engine = engine
+        initialize(engine, settings.demo_mode)
         task = asyncio.create_task(worker(engine))
         try:
             yield
@@ -40,7 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=[origin.strip() for origin in settings.allowed_origins.split(",")],
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "X-Demo-User", "Content-Type", "X-API-Key"],
     )
 
     @app.middleware("http")
@@ -52,11 +53,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(AIError)
     async def provider_error(_request, exc: AIError):
         return JSONResponse(status_code=502, content={"detail": str(exc)})
-
-    @app.get("/api/config")
-    def config():
-        # The existing frontend expects these fields before starting Supabase Auth.
-        return {"demo": False, "profiles": [], "sarvam": app.state.ai.enabled}
 
     @app.get("/api/health")
     def health(db: DB):
@@ -94,7 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if action == "connected":
             job.connected = True
 
-    for router in (family.router, assistant.router, sharing.router):
+    for router in (family.router, assistant.router, sharing.router, voice_agent.router):
         app.include_router(router, prefix="/api")
     return app
 

@@ -19,7 +19,12 @@ export default defineConfig({
     {
       command: 'npm run dev -- --host 127.0.0.1 --port 5179',
       url: 'http://127.0.0.1:5179',
-      env: { VAYAM_PROXY: 'http://127.0.0.1:8019', VITE_API_BASE: '/api' },
+      env: {
+        VAYAM_PROXY: 'http://127.0.0.1:8019',
+        VITE_API_BASE: '/api',
+        VITE_SUPABASE_URL: 'https://auth.invalid',
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+      },
     },
   ],
 })

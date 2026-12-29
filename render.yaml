@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: vayam
+    runtime: docker
+    branch: creating-an-apk
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEMO_MODE
+        value: "false"
+      - key: ALLOWED_ORIGINS
+        value: https://localhost
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: SARVAM_VOICE_API_KEY
+        sync: false
+      - key: SARVAM_VOICE_ORG_ID
+        sync: false
+      - key: SARVAM_VOICE_WORKSPACE_ID
+        sync: false
+      - key: SARVAM_VOICE_APP_ID
+        sync: false
