@@ -1,5 +1,9 @@
 FROM node:22-bookworm-slim AS web
 WORKDIR /build
+# The Node binary used by npm install scripts needs libatomic on slim images.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libatomic1 && \
+    rm -rf /var/lib/apt/lists/*
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
