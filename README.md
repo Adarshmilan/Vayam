@@ -4,7 +4,7 @@
 
 Grandpa once wrote poetry in college. You have a job interview tomorrow. Vayam helps family members share moments like these and gives the right person a timely reason to reach out. Each conversation starts in a private chat. You decide which details to share and who gets to see them.
 
-[**Download Android APK · v1.1 preview · 4.9 MB**](https://github.com/Adarshmilan/Vayam/releases/download/v1.1-preview/Vayam-Local.apk) · [How to try it](#android-preview)
+[**Download Android APK · v1.2 preview · 4.9 MB**](https://github.com/Adarshmilan/Vayam/releases/download/v1.2-preview/Vayam-Local.apk) · [How to try it](#android-preview)
 
 [**Watch the full walkthrough · MP4 · 20 seconds**](https://raw.githubusercontent.com/Adarshmilan/Vayam/main/docs/media/vayam-demo.mp4) · [Screenshots](#screenshots) · [Local setup](#local-setup)
 
@@ -94,19 +94,19 @@ Sign up, create a family and generate an invitation. Open a second browser profi
 
 ## Android preview
 
-[**Download Vayam-Local.apk**](https://github.com/Adarshmilan/Vayam/releases/download/v1.1-preview/Vayam-Local.apk) · [Release notes and SHA-256](https://github.com/Adarshmilan/Vayam/releases/tag/v1.1-preview)
+[**Download Vayam-Local.apk**](https://github.com/Adarshmilan/Vayam/releases/download/v1.2-preview/Vayam-Local.apk) · [Release notes and SHA-256](https://github.com/Adarshmilan/Vayam/releases/tag/v1.2-preview)
 
 This test build works on Android 7.0 or newer. It installs as **Vayam Preview** and can update the previous preview in place.
 
 1. Download the APK on your phone, open it and tap **Install** or **Update**.
-2. Choose **Explore offline demo**. You can try 12 language options and switch between fictional profiles without an account or internet connection.
-3. As Adarsh, tap **Type instead → Interview prep** and send the example. Open **Review sharing**, select Grandpa and share. Switch to Grandpa from the profile menu to see the suggestion in Hindi.
+2. Tap **Try demo account** on the sign-in or signup screen. You can explore 12 language options without an account or internet connection.
+3. As Adarsh, tap **Type instead → Interview prep** and send the example. Open **Review sharing**, select Grandpa and share. Go back to Home and tap **Switch demo profile → Grandpa** to see the suggestion in Hindi. Try Mom and Dad to compare what they see.
 
-The offline demo uses scripted replies. Use fictional details only. The session may reset when the app closes.
+**Exit demo** clears the fictional data from this session. Scripted replies stay on the device. Real sign-in, sync and live voice on this preview require the developer’s paired laptop and [USB setup](https://github.com/Adarshmilan/Vayam/blob/creating-an-apk/frontend/ANDROID.md#local-test-apk).
 
-**Connect via USB** is for developer testing with the laptop paired to this build. It requires the local Vayam backend and a USB connection. The download has no hosted backend for remote sign-in, sync or live voice.
+### Run the website with a demo account
 
-The [Android branch](https://github.com/Adarshmilan/Vayam/tree/creating-an-apk) includes the earlier offline preview and its [build guide](https://github.com/Adarshmilan/Vayam/blob/creating-an-apk/frontend/ANDROID.md).
+The [Android branch](https://github.com/Adarshmilan/Vayam/tree/creating-an-apk) includes the same guest experience on the website, alongside Supabase sign-in and signup. Follow the [Render deployment guide](https://github.com/Adarshmilan/Vayam/blob/creating-an-apk/README.md#deploy-on-render) to host the website and API. Build a [connected APK](https://github.com/Adarshmilan/Vayam/blob/creating-an-apk/frontend/ANDROID.md#connected-build) with the deployed API address to use real accounts without USB.
 
 ## Developer guide
 
