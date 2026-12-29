@@ -398,18 +398,24 @@ function Loading({ error }: { error: string }) {
 }
 
 function App() {
+  const connectedAndroid = import.meta.env.MODE === 'android' && !offlineDemo
+  const [waiting, setWaiting] = useState(false)
   const [welcome, setWelcome] = useState(previewOnly && !sessionStorage.getItem('preview-started'))
   const [config, setConfig] = useState<Config>()
   const [error, setError] = useState('')
   const [user, setUser] = useState<string>()
   useEffect(() => {
     let unsubscribe: (() => void) | undefined
+    // A sleeping host can take a minute to answer. Keep the local demo available.
+    const timer = connectedAndroid ? setTimeout(() => setWaiting(true), 2000) : undefined
     async function load() {
       const data = await api<Config>(
         '/config',
         'GET',
         undefined,
-        typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : undefined,
+        typeof AbortSignal.timeout === 'function'
+          ? AbortSignal.timeout(connectedAndroid ? 90000 : 12000)
+          : undefined,
       )
       if (!data.demo) {
         const client = await initAuth()
@@ -419,8 +425,13 @@ function App() {
       }
       setConfig(data)
     }
-    load().catch((e) => setError(describe(e)))
-    return () => unsubscribe?.()
+    load()
+      .catch((e) => setError(describe(e)))
+      .finally(() => clearTimeout(timer))
+    return () => {
+      clearTimeout(timer)
+      unsubscribe?.()
+    }
   }, [])
   if (welcome)
     return (
@@ -443,6 +454,7 @@ function App() {
         </button>
       </div>
     )
+  if (!config && waiting && !error) return <Auth connecting />
   if (!config) return error && !offlineDemo ? <Auth unavailable /> : <Loading error={error} />
   if (!offlineDemo && (usbTest || import.meta.env.MODE === 'android') && config.demo)
     return <Loading error="This server must have private sign-in enabled." />

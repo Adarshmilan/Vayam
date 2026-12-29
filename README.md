@@ -4,7 +4,9 @@
 
 Adarsh tells Vayam he has an interview tomorrow. He reviews a short summary and shares it with Grandpa. Grandpa sees a suggestion in Hindi to wish him luck. The original chat stays private. If a story is about someone else, they get to approve it first.
 
-[**Download Android v1.2 preview**](https://github.com/Adarshmilan/Vayam/releases/download/v1.2-preview/Vayam-Local.apk) · [Deploy on Render](#deploy-on-render) · [Watch the demo](Vayam-Demo.mp4) · [Build the Android app](frontend/ANDROID.md) · [Set up live voice](backend/VOICE_AGENTS.md)
+[**Open Vayam**](https://vayam.onrender.com/) · [**Download Android v1.3 preview**](https://github.com/Adarshmilan/Vayam/releases/download/v1.3-preview/Vayam-Android.apk) · [Watch the demo](Vayam-Demo.mp4) · [Build the Android app](frontend/ANDROID.md) · [Set up live voice](backend/VOICE_AGENTS.md)
+
+For a quick walkthrough, open the website and select **Try demo account**. The first visit after inactivity may take a minute. The Android preview connects to the same service over Wi-Fi or mobile data.
 
 ![Vayam family view with fictional profiles](docs/media/family.png)
 
@@ -19,7 +21,7 @@ The four fictional profiles and scripted replies stay in your browser tab or And
 | Version | What you can try | What you need |
 | --- | --- | --- |
 | Local web demo | Switch profiles, share a memory, schedule a reminder and revoke access | Python, uv and Node.js. SQLite starts with fictional records. |
-| Android preview | Walk through the sharing flow on one phone with scripted replies | [Preview APK build](frontend/ANDROID.md#build-the-preview-on-windows). No accounts or network required for the walkthrough. |
+| Android v1.3 preview | Sign in to the live service or walk through sharing with sample profiles | [Install the APK](frontend/ANDROID.md). Internet is needed for real accounts. The demo runs on the phone. |
 | Connected web or Android | Sign in on separate devices and start live conversations | FastAPI, Supabase Auth and the [service settings](#connect-services) for the features you use |
 
 ## Start the project
@@ -129,7 +131,7 @@ The [Blueprint](render.yaml) runs the website and API together on a single HTTPS
 
 The [free Render plan](https://render.com/docs/free) sleeps after 15 idle minutes. The first request can take longer and scheduled reminders wait while the app sleeps. Use an always-on instance for regular delivery.
 
-To connect a phone without USB, use the new domain plus `/api` as `VITE_API_BASE` in the [connected Android build](frontend/ANDROID.md#connected-build). The published local preview stays paired to its original test laptop.
+For your own deployment, use the new domain plus `/api` as `VITE_API_BASE` in the [connected Android build](frontend/ANDROID.md#connected-build).
 
 ## Other hosting options
 

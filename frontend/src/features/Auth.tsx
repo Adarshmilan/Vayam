@@ -1,11 +1,17 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { ArrowRight, Download, Eye, EyeOff } from 'lucide-react'
 import { initAuth, toggleDemo, usbTest } from '../shared/api'
 import { describe } from '../shared/context'
 import { Brand, InlineError } from '../shared/ui'
 import './auth.css'
 
-export function Auth({ unavailable = false }: { unavailable?: boolean }) {
+export function Auth({
+  unavailable = false,
+  connecting = false,
+}: {
+  unavailable?: boolean
+  connecting?: boolean
+}) {
   const [create, setCreate] = useState(false)
   const [visible, setVisible] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -14,7 +20,7 @@ export function Auth({ unavailable = false }: { unavailable?: boolean }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy || unavailable) return
+    if (busy || unavailable || connecting) return
     const fields = new FormData(event.currentTarget)
     const credentials = {
       email: String(fields.get('email')).trim(),
@@ -125,7 +131,11 @@ export function Auth({ unavailable = false }: { unavailable?: boolean }) {
                 {info}
               </p>
             )}
-            {unavailable ? (
+            {connecting ? (
+              <p className="auth-help" role="status">
+                Connecting to Vayam… You can try the demo while you wait.
+              </p>
+            ) : unavailable ? (
               <p className="auth-help" role="status">
                 {usbTest
                   ? 'For real accounts, connect by USB and run Start-Vayam-USB.cmd on the paired laptop.'
@@ -152,6 +162,14 @@ export function Auth({ unavailable = false }: { unavailable?: boolean }) {
             </span>
             <ArrowRight size={18} />
           </button>
+          {window.location.hostname === 'vayam.onrender.com' && (
+            <a
+              className="android-download"
+              href="https://github.com/Adarshmilan/Vayam/releases/download/v1.3-preview/Vayam-Android.apk"
+            >
+              <Download size={16} aria-hidden="true" /> Download Android APK · v1.3 preview
+            </a>
+          )}
         </section>
       </div>
     </div>

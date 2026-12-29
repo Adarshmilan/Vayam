@@ -1,6 +1,8 @@
 # Vayam for Android
 
-## Local test APK
+[Download Vayam v1.3 preview](https://github.com/Adarshmilan/Vayam/releases/download/v1.3-preview/Vayam-Android.apk) or [open the website](https://vayam.onrender.com/). The APK updates the v1.2 preview in place. Open it on Android and sign in over Wi-Fi or mobile data. No USB cable or laptop is required. **Try demo account** opens four fictional profiles, even while the server wakes up.
+
+## Local USB build for developers
 
 Install `Vayam-Local.apk` over Vayam Preview. Choose **Try demo account** to try fictional data without a computer. Tap **Profile → Exit demo** to return to the start screen.
 
@@ -12,7 +14,7 @@ The launcher forwards port 8877 over USB to a loopback-only HTTPS bridge. It use
 
 Use the preview for fictional examples only. Each phone runs its own session. No FastAPI server, payment, account or Sarvam key is needed. Closing the app may discard the session. Profiles are switchable, without passwords. The preview uses scripted replies. Invitations, timed delivery, remote AI and synchronization require the connected app. Phone or SMS links may open another app on the device.
 
-1. Tap **Try demo account** in the v1.2 test APK or **Explore Vayam** in a standalone offline build. Then tap **Type instead**.
+1. Tap **Try demo account** in the connected preview or **Explore Vayam** in a standalone offline build. Then tap **Type instead**.
 2. Tap **Interview prep**, send the example, and tap **Review sharing**.
 3. Select only **Grandpa**, then **Share with selected**.
 4. Tap the profile picture and switch to **Grandpa** to see the Hindi suggestion.
@@ -41,6 +43,14 @@ VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 ```
 
-After syncing, open the Android project in Android Studio and create a signed release APK. For a development build with the preview package ID, run `cd android` and `.\gradlew.bat assembleDebug` and use the APK under `app/build/outputs/apk/debug/`. Check that the phone can reach the hosted API with the USB cable disconnected.
+For the hosted Vayam preview, use `VITE_API_BASE=https://vayam.onrender.com/api` and the matching Supabase project. Existing values in `.env.local` are loaded automatically. From `frontend` run:
+
+```powershell
+npm.cmd run android:sync
+Set-Location android
+.\gradlew.bat :app:assembleConnectedPreview
+```
+
+The APK is under `app/build/outputs/apk/connectedPreview/`. This non-debuggable variant uses the preview package ID and the original machine's debug signing key so testers can update in place. Use a dedicated release key and the release variant for Play Store distribution.
 
 Keep the Sarvam key, database credentials and any service-role keys on the server. Verify email sign-in, family invitations, consent, revocation and voice with separate accounts on two test devices before distributing. Notifications are in-app. For distribution, use Android Studio's signed release build after syncing the connected configuration. Never publish a preview as a connected release.

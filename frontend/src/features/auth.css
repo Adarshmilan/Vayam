@@ -140,6 +140,18 @@
   font-size: 14px;
   color: var(--muted);
 }
+.android-download {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 10px;
+  min-height: 44px;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
 @media (max-width: 850px) {
   .auth-page {
     padding: 16px;
