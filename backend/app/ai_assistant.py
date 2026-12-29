@@ -45,14 +45,11 @@ class Completion(BaseModel):
 # Small, reversible phrasebook for the sample family. Never guess at unknown text.
 PHRASES = {
     "Grandpa used to write poetry in college.": "दादाजी कॉलेज में कविताएँ लिखा करते थे।",
-    "Dad has an important presentation at work.": "पापा की दफ़्तर में एक ज़रूरी प्रस्तुति है।",
+    "Dad is making mango pickle with Mom.": "पापा और माँ मिलकर आम का अचार बनाने वाले हैं।",
     "Mom is starting pottery classes.": "माँ मिट्टी के बर्तन बनाने की कक्षाएँ शुरू कर रही हैं।",
     "Dad spent childhood summers exploring the backwaters of Kerala.": "पापा बचपन में गर्मियों की छुट्टियाँ केरल के बैकवॉटर घूमते हुए बिताते थे।",
     "Mom learned her mango pickle recipe from her grandmother.": "माँ ने आम का अचार बनाना अपनी दादी या नानी से सीखा था।",
-    "First job interview": "नौकरी का पहला इंटरव्यू",
-    "First interview": "पहला इंटरव्यू",
-    "Job interview": "नौकरी का इंटरव्यू",
-    "Interview": "इंटरव्यू",
+    "Family video call": "परिवार का वीडियो कॉल",
     "Exam": "परीक्षा",
     "Meeting": "मीटिंग",
     "Appointment": "अपॉइंटमेंट",
@@ -212,10 +209,7 @@ def validated(
 
 
 EVENTS = {
-    "First job interview": r"first job interview|नौकरी का पहला इंटरव्यू",
-    "First interview": r"first interview|पहला इंटरव्यू",
-    "Job interview": r"job interview|नौकरी का इंटरव्यू",
-    "Interview": r"\binterview\b|इंटरव्यू|साक्षात्कार",
+    "Family video call": r"family video call|परिवार का वीडियो कॉल",
     "Exam": r"\bexam\b|परीक्षा",
     "Meeting": r"\bmeeting\b|मीटिंग|बैठक",
     "Presentation": r"\bpresentation\b|प्रस्तुति",
@@ -309,16 +303,10 @@ def demo_chat(
             proposal = Proposal(
                 kind="event", summary=phrase(event, hi), subject=subject, event_time=when, when=text
             )
-            if "interview" in event.lower() and not subject:
+            if event == "Family video call":
                 answer = (
-                    (
-                        "Practise a 30-second introduction. Pick a project and explain what you did and what changed. "
-                        "What role are you interviewing for?"
-                    ),
-                    (
-                        "30 सेकंड में अपना परिचय देने का अभ्यास करें। एक प्रोजेक्ट में अपना काम और उसका नतीजा बताएँ। "
-                        "आप किस पद के लिए इंटरव्यू दे रहे हैं?"
-                    ),
+                    "Try asking everyone to tell the story behind an old photo. Review the call details before sharing.",
+                    "सबसे एक पुरानी तस्वीर की कहानी पूछिए। साझा करने से पहले कॉल का समय जाँच लें।",
                 )
             else:
                 answer = (
@@ -371,8 +359,8 @@ def demo_chat(
             )
     else:
         answer = (
-            "I’m the demo AI assistant. Try sharing a college memory, an interview time, or a private reminder.",
-            "मैं डेमो एआई सहायक हूँ। कॉलेज की कोई याद, इंटरव्यू का समय या निजी रिमाइंडर बताइए।",
+            "I’m the demo AI assistant. Try sharing a college memory, a family video call, or a private reminder.",
+            "मैं डेमो एआई सहायक हूँ। कॉलेज की कोई याद, परिवार के वीडियो कॉल का समय या निजी रिमाइंडर बताइए।",
         )
     return Reply(reply=answer[hi])
 

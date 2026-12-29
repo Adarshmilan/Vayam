@@ -260,7 +260,9 @@ function App() {
       <div className="center-screen">
         <Brand />
         <h1>Family preview</h1>
-        <p>Try the interview prompt, share it with Grandpa and switch profiles to see his inbox.</p>
+        <p>
+          Try the Family video call prompt, share it with Grandpa and switch profiles to see his inbox.
+        </p>
         <p className="muted">
           Fictional profiles on this phone only. Use sample details. No live AI or sync. Changes reset
           when the session ends.

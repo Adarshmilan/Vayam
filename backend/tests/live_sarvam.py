@@ -15,7 +15,12 @@ async def main() -> None:
     failed = []
     now = datetime.now(ZoneInfo("Asia/Kolkata"))
     for elder, language, prompt, expected in [
-        (False, "en", "I have my first job interview tomorrow at 10 AM. Help me prepare.", "event"),
+        (
+            False,
+            "en",
+            "I have a family video call tomorrow at 10 AM. Everyone will bring an old photo.",
+            "event",
+        ),
         (True, "hi", "मैं कॉलेज में कविताएँ लिखता था।", "memory"),
     ]:
         try:
@@ -30,7 +35,7 @@ async def main() -> None:
             if "reach Sarvam" in str(error) or "key and model" in str(error):
                 break
     try:
-        result = await provider.translate("First job interview", "hi")
+        result = await provider.translate("Family video call", "hi")
         print("Translation:", result)
         if not any("\u0900" <= c <= "\u097f" for c in result):
             failed.append("Hindi translation")

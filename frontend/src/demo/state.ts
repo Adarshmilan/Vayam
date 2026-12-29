@@ -1,5 +1,31 @@
-import type { Me, Nudge, State } from '../shared/types'
-import type { Store } from './seed'
+import { familyCall } from '../shared/familyCall'
+import type { Item, Me, Nudge, State } from '../shared/types'
+import { pickle, poetry, type Store } from './seed'
+
+function suggestion(item: Item, name: string, hi: boolean) {
+  const { summary, event_time } = item
+  if (summary === poetry && !event_time)
+    return hi
+      ? 'दादाजी से पूछें कि उन्हें कॉलेज की कौन सी कविता आज भी याद है।'
+      : 'Ask Grandpa if he remembers a line from a poem he wrote in college.'
+  if (!event_time)
+    return hi ? name + ' से इस बारे में पूछें — ' + summary : 'Ask ' + name + ' about this — ' + summary
+
+  // Translate only a known sample title. Never copy the sender's chat into the inbox.
+  const call = summary === familyCall.en || summary === familyCall.hi
+  const when = new Date(event_time).toLocaleString(hi ? 'hi-IN' : 'en-IN', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+  if (hi && summary === pickle) return 'पापा और माँ मिलकर आम का अचार बनाने वाले हैं। (' + when + ')'
+  if (call)
+    return hi
+      ? `परिवार का वीडियो कॉल (${when})। ${name} को किसी पुरानी तस्वीर की कहानी सुनाएँ।`
+      : `Family video call (${when}). Tell ${name} the story behind an old photo.`
+  return `${summary} (${when})`
+}
 
 // Build the selected person's view without changing the shared demo session.
 export function demoState(data: Store, me: Me): State {
@@ -26,20 +52,11 @@ export function demoState(data: Store, me: Me): State {
     )
     .map((i): Nudge => {
       const name = profiles.find((p) => p.id === i.subject_id)?.name
-      const summary = hi && i.summary === 'First job interview' ? 'नौकरी का पहला इंटरव्यू' : i.summary
-      const text =
-        i.kind === 'event'
-          ? hi
-            ? summary + '। ' + name + ' को शुभकामनाएँ देना चाहेंगे?'
-            : summary + '. Wish ' + name + ' good luck.'
-          : hi
-            ? summary + '। इसके बारे में पूछें।'
-            : summary + ' Ask ' + name + ' about it.'
       return {
         id: i.id,
         kind: i.kind,
         phase: i.kind === 'event' ? 'before' : 'memory',
-        text,
+        text: suggestion(i, name ?? '', hi),
         person_id: i.subject_id,
         item_id: i.id,
         created_at: i.created_at,

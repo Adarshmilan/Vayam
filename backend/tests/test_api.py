@@ -106,7 +106,7 @@ async def test_demo_start(api):
 
 async def test_private_to_targeted_sharing_then_revoke(api):
     await api("me", "grandpa", {"quiet_start": "00:00", "quiet_end": "00:00"}, "PATCH")
-    text = "I have my first job interview tomorrow at 10 AM. Help me prepare."
+    text = "I have a family video call tomorrow at 10 AM. Everyone will bring an old photo."
     reply = await api("chat", "adarsh", {"text": text}, "POST")
     pk = reply["item_id"]
     state = await api()
@@ -128,7 +128,7 @@ async def test_private_to_targeted_sharing_then_revoke(api):
     assert not grandpa["messages"] and not grandpa["reminders"]
     assert pk in str(grandpa["items"]) and text not in str(grandpa)
     nudge = next(n for n in grandpa["inbox"] if n["item_id"] == pk)
-    assert "इंटरव्यू" in nudge["text"]
+    assert "वीडियो कॉल" in nudge["text"]
     assert pk not in str(await api(user="dad"))
     await api(f"items/{pk}/share", "adarsh", body, "POST", 409)
     await api(f"items/{pk}/revoke", "grandpa", method="POST", status=404)

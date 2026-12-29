@@ -1,4 +1,5 @@
 // Guest sessions stay in this tab or WebView. No Supabase account or server writes.
+import { familyCall } from '../shared/familyCall'
 import { demoStore } from '../shared/api'
 import type { Item, Me, Reminder } from '../shared/types'
 import { demoState } from './state'
@@ -11,7 +12,9 @@ export function preview(user: string, path: string, method: string, body?: objec
   if (path === '/config') {
     // Preserve existing edits and recipients when a new demo profile is added.
     for (const person of family) {
-      if (!profiles.some((p) => p.id === person.id)) profiles.push(createProfile(person))
+      const current = profiles.find((p) => p.id === person.id)
+      if (current) current.avatar = person.avatar
+      else profiles.push(createProfile(person))
     }
     return save({ demo: true, sarvam: false, profiles })
   }
@@ -57,11 +60,11 @@ export function preview(user: string, path: string, method: string, body?: objec
     let reply = hi
       ? 'डेमो में ऊपर दिए गए उदाहरण आज़माएँ।'
       : 'Try a sample prompt in this preview. Live chat needs a connected account.'
-    if (/interview tomorrow at 10 AM|कल सुबह 10 बजे मेरा पहला इंटरव्यू/i.test(text)) {
-      draft(hi ? 'नौकरी का पहला इंटरव्यू' : 'First job interview', future(10))
+    if (text === familyCall.prompt || text === familyCall.promptHi) {
+      draft(hi ? familyCall.hi : familyCall.en, future(10))
       reply = hi
-        ? 'अपने बारे में एक छोटा परिचय तैयार करें।'
-        : 'Try a 30-second introduction. What project are you most proud of?'
+        ? 'सबसे एक पुरानी तस्वीर की कहानी पूछिए। साझा करने से पहले कॉल का समय जाँच लें।'
+        : 'Try asking everyone to tell the story behind an old photo. Review the call details before sharing.'
     } else if (/write poetry in college|कॉलेज में कविताएँ/i.test(text)) {
       draft(hi ? 'कॉलेज में कविताएँ लिखना' : 'Writing poetry in college', null)
       reply = hi ? 'आपकी पसंदीदा कविता कौन सी थी?' : 'What was your favourite poem?'

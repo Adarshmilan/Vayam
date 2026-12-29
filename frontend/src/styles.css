@@ -296,6 +296,10 @@ button.card:hover {
   object-fit: cover;
   font-weight: 650;
 }
+/* Keep the face in frame at every avatar size, including the compact sign-in row. */
+.avatar.arpan-photo {
+  background: url('/images/arpan.webp') 73% 41% / 180% no-repeat;
+}
 .avatar {
   box-shadow: inset 0 0 0 1px #051b1210;
 }

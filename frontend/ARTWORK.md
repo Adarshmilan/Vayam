@@ -2,6 +2,10 @@
 
 The built-in Imagegen tool generated fictional sample portraits and an illustration. The PNGs were converted to WebP and the contact sheet was split into four portraits. The deployed assets live in `public/images/`.
 
+## arpan.webp
+
+Arpan supplied the conference photograph for his demo profile. The app displays the original photo as a circular avatar.
+
 ## terrace.webp
 
 Use case: illustration-story. A beautiful original full bleed panoramic landscape digital gouache illustration for a family app. Extremely wide and short horizontal banner, 3:1 aspect ratio. On the RIGHT HALF only, show a modern Indian family of four gathered together sharing tea and talking happily on a rooftop verandah at golden hour. Include a smiling silver-haired Indian grandfather in an off-white kurta with white moustache and spectacles, an adult woman in a terracotta sari, middle-aged man with mustache in soft ochre and a dark-haired young man in a deep leafy teal shirt, leaning in, laughing. Group in warm profile and 3/4 views, appealing expressive faces, waist up, sitting together around a small table with chai, looking at each other. Their heads are comfortably within middle vertical 60% of image. A leafy branch framing the top right corner, plant pots, a few tiny distant birds. Behind is a softly layered low Indian town skyline, golden round setting sun, hazy muted sage green hills in the distance, warm pale soft peach clouds. THE LEFT 45 PERCENT IS EMPTY VERY PALE LIGHT BLUSH PEACH SKY all the way to the bottom fading to a solid flat pale peach #FCEBD6 on left; no subjects, no elements there. Soft watercolor cut-paper edges, sophisticated Indian editorial illustration, hand painted with a little dry brushed grain, stylized flat silhouettes, gentle minimal detail, charming adult characters, rich warm hues, accents of burnt orange, deep forest green. Flat artwork, no border, no lettering, no text, no watermark, no graphic overlays.

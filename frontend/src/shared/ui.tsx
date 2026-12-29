@@ -20,6 +20,9 @@ export function Avatar({
   size?: number
 }) {
   const style = { width: size, height: size, fontSize: size * 0.38 }
+  if (member.avatar === 'arpan') {
+    return <span className="avatar arpan-photo" style={style} aria-hidden="true" />
+  }
   return member.avatar && ['adarsh', 'mom', 'dad', 'grandpa'].includes(member.avatar) ? (
     <img className="avatar" style={style} src={'/images/' + member.avatar + '.webp'} alt="" />
   ) : (

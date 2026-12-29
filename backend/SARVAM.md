@@ -8,7 +8,7 @@ Choose the matching language in your profile. These examples work with the assis
 
 | Try in English | Try in Hindi | Result |
 | --- | --- | --- |
-| I have my first job interview tomorrow at 10 AM. Help me prepare. | कल सुबह 10 बजे मेरा पहला इंटरव्यू है। तैयारी में मदद करें। | Preparation tip and private event draft |
+| I have a family video call tomorrow at 10 AM. Everyone will bring an old photo. | कल सुबह 10 बजे परिवार का वीडियो कॉल है। सब एक पुरानी तस्वीर लेकर आएँगे। | Conversation starter and private event draft |
 | I used to write poetry in college. | मैं कॉलेज में कविताएँ लिखता था। | A draft with just the topic |
 | Remind me to call home tomorrow at 6 PM. | कल शाम 6 बजे घर फ़ोन करने की याद दिलाना। | Personal reminder |
 | Let’s talk about my day. | आज के दिन की बात करें। | A check-in question |
@@ -28,4 +28,4 @@ The chat model returns a JSON reply and, optionally, a proposed event, memory or
 
 ## Verification
 
-Run `uv run pytest tests/test_ai.py` in `backend/`. The tests use a fake HTTP transport for Sarvam responses. Once a key is available, use synthetic data to check an English interview prompt, a Hindi recording, WAV playback and a shared summary received by the other language profile. Check access and credits in the [Sarvam dashboard](https://indus.sarvam.ai/) if the server reports an authorization or payment error.
+Run `uv run pytest tests/test_ai.py` in `backend/`. The tests use a fake HTTP transport for Sarvam responses. Once a key is available, use synthetic data to check an English family video call prompt, a Hindi recording, WAV playback and a shared summary received by the other language profile. Check access and credits in the [Sarvam dashboard](https://indus.sarvam.ai/) if the server reports an authorization or payment error.

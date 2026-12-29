@@ -6,7 +6,7 @@ export const family = [
   { id: 'grandpa', name: 'Grandpa', relation: 'Grandfather', avatar: 'grandpa' },
   { id: 'mom', name: 'Mom', relation: 'Mother', avatar: 'mom' },
   { id: 'dad', name: 'Dad', relation: 'Father', avatar: 'dad' },
-  { id: 'arpan', name: 'Arpan', relation: 'Son', avatar: null },
+  { id: 'arpan', name: 'Arpan', relation: 'Son', avatar: 'arpan' },
 ]
 
 export function createProfile(person: (typeof family)[number]): Me {

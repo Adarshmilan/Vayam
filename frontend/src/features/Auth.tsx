@@ -167,9 +167,9 @@ export function Auth({
             window.location.hostname === 'vayam.onrender.com' && (
               <a
                 className="android-download"
-                href="https://github.com/Adarshmilan/Vayam/releases/download/v1.4-preview/Vayam-Android.apk"
+                href="https://github.com/Adarshmilan/Vayam/releases/download/v1.5-preview/Vayam-Android.apk"
               >
-                <Download size={16} aria-hidden="true" /> Download Android APK · v1.4 preview
+                <Download size={16} aria-hidden="true" /> Download Android APK · v1.5 preview
               </a>
             )}
         </section>

@@ -18,6 +18,9 @@ export function future(hour: number, days = 1) {
   d.setHours(hour, 0, 0, 0)
   return d.toISOString()
 }
+export const pickle = 'Dad is making mango pickle with Mom.'
+export const poetry = 'Grandpa used to write poetry in college.'
+
 export function seed(): Store {
   const profiles = family.map(createProfile)
   // Relative dates keep the walkthrough useful whenever the APK is opened.
@@ -37,8 +40,8 @@ export function seed(): Store {
   return {
     profiles,
     items: [
-      story('grandpa', 'Grandpa used to write poetry in college.', 1),
-      story('dad', 'Dad has an important presentation at work.', 2, future(10)),
+      story('grandpa', poetry, 1),
+      story('dad', pickle, 2, future(16)),
       story('mom', 'Mom is starting pottery classes.', 4, future(16, 3)),
       story('arpan', 'Arpan learned to ride a bike with Grandpa in the park.', 6),
       story('dad', 'Dad spent childhood summers exploring the backwaters of Kerala.', 8),

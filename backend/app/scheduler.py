@@ -212,9 +212,9 @@ def render(
             date = item.event_time.astimezone(ZoneInfo(me.timezone))
             when = date.strftime("%d/%m, %H:%M" if hi else "%d %b, %I:%M %p")
             text = (
-                f"{summary.rstrip('।')} ({when})। {person.name} को शुभकामनाएँ देना चाहेंगे?"
+                f"{summary.rstrip('।')} ({when})। {person.name} से इस बारे में बात करें?"
                 if hi
-                else f"{summary.rstrip('.')} ({when}). Wish {person.name} good luck."
+                else f"{summary.rstrip('.')} ({when}). Would you like to talk to {person.name} about it?"
             )
         else:
             text = (

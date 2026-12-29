@@ -1,6 +1,6 @@
 # Vayam for Android
 
-[Download Vayam v1.4 preview](https://github.com/Adarshmilan/Vayam/releases/download/v1.4-preview/Vayam-Android.apk) or [open the website](https://vayam.onrender.com/). The APK updates earlier previews in place. Open it on Android and sign in over Wi-Fi or mobile data. No USB cable or laptop is required. **Try demo account** opens five fictional profiles, even while the server wakes up.
+[Download Vayam v1.5 preview](https://github.com/Adarshmilan/Vayam/releases/download/v1.5-preview/Vayam-Android.apk) or [open the website](https://vayam.onrender.com/). The APK updates earlier previews in place. Open it on Android and sign in over Wi-Fi or mobile data. No USB cable or laptop is required. **Try demo account** opens five fictional profiles, even while the server wakes up.
 
 ## Local USB build for developers
 
@@ -8,14 +8,14 @@ Build `Vayam-Local.apk` with the USB script below and install it on a test devic
 
 For signed-in testing on the paired laptop, enable USB debugging on a test phone, connect it with a data cable and authorize this computer. Double-click [Start-Vayam-USB.cmd](../Start-Vayam-USB.cmd) and keep the window open. When it says **Ready**, open Vayam, tap **Retry** if prompted and choose **Sign in** or **Sign up**. This mode uses the project's real Supabase accounts and data. Sarvam requests may consume credits. Sign out when finished, press Ctrl+C in the launcher and disable USB debugging.
 
-The launcher forwards port 8877 over USB to a loopback-only HTTPS bridge. It uses the signed-in Vayam backend on port 8000 and starts it if needed. For a new build, install the Windows tools listed below, Git for Windows and the backend dependencies. Set up [signed-in mode](../README.md#connect-services), run `npm.cmd ci` in frontend and run `.\build-usb.ps1` from that folder with the Android Gradle dependencies cached. The build pairs the APK with a local test certificate. Keep the private key under `.tmp/usb` on this laptop. Rebuild and reinstall if that directory is removed or the certificate expires.
+The launcher forwards port 8877 over USB to a loopback-only HTTPS bridge. It uses the signed-in Vayam backend on port 8000 and starts it if needed. For a new build, install the Windows tools listed below, Git for Windows and the backend dependencies. Set up [signed-in mode](../docs/SETUP.md#connect-services), run `npm.cmd ci` in frontend and run `.\build-usb.ps1` from that folder with the Android Gradle dependencies cached. The build pairs the APK with a local test certificate. Keep the private key under `.tmp/usb` on this laptop. Rebuild and reinstall if that directory is removed or the certificate expires.
 
 ## Offline walkthrough
 
 Use the preview for fictional examples only. Each phone runs its own session. No FastAPI server, payment, account or Sarvam key is needed. Closing the app may discard the session. Profiles are switchable, without passwords. The preview uses scripted replies. Invitations, timed delivery, remote AI and synchronization require the connected app. Phone or SMS links may open another app on the device.
 
 1. Tap **Try demo account** in the connected preview or **Explore Vayam** in a standalone offline build. Then tap **Type instead**.
-2. Tap **Interview prep**, send the example, and tap **Review sharing**.
+2. Tap **Family video call**, send the example, and tap **Review sharing**.
 3. Select only **Grandpa**, then **Share with selected**.
 4. Tap the profile picture and switch to **Grandpa** to see the Hindi suggestion.
 5. Return to Adarsh and revoke the share under **More → Privacy**.

@@ -13,23 +13,23 @@ from app.ai import AIError, Sarvam
 
 NOW = datetime(2026, 12, 31, 11, 35, tzinfo=ZoneInfo("Asia/Kolkata"))
 NEXT = datetime(2027, 1, 1, 10, tzinfo=NOW.tzinfo)
-INTERVIEW = "I have my first job interview tomorrow at 10 AM. Help me prepare."
+FAMILY_CALL = "I have a family video call tomorrow at 10 AM. Everyone will bring an old photo."
 
 
 def demo(text, language="en", **kwargs):
     return asyncio.run(Sarvam(None).chat(text, language, now=NOW, **kwargs))
 
 
-def test_local_interview_preserves_wall_clock_across_year_end():
-    answer = demo(INTERVIEW)
+def test_local_family_call_preserves_wall_clock_across_year_end():
+    answer = demo(FAMILY_CALL)
     assert answer.candidate.kind == "event"
     assert answer.candidate.event_time == NEXT
-    assert answer.candidate.summary == "First job interview"
+    assert answer.candidate.summary == "Family video call"
     assert answer.candidate.subject_id is None
-    assert "introduction" in answer.reply
-    hi = demo("कल सुबह 10 बजे मेरा पहला इंटरव्यू है। तैयारी में मदद करें।", "hi")
+    assert "photo" in answer.reply
+    hi = demo("कल सुबह 10 बजे परिवार का वीडियो कॉल है। सब एक पुरानी तस्वीर लेकर आएँगे।", "hi")
     assert hi.candidate.event_time == NEXT
-    assert "इंटरव्यू" in hi.candidate.summary
+    assert "वीडियो कॉल" in hi.candidate.summary
 
 
 @pytest.mark.parametrize(
@@ -62,16 +62,16 @@ def test_local_reminders_are_personal(text, language, summary, at):
         "My exam is tomorrow.",
         "My exam is today at 10 AM.",
         "My meeting is at 3 PM.",
-        "Maybe I have an interview tomorrow at 10 AM.",
+        "Maybe I have a family video call tomorrow at 10 AM.",
         "My exam is tomorrow at 10.",
         "I have a meeting tomorrow at 25:49.",
         "I have a meeting tomorrow at 2 and 4 PM.",
         "Don't remind me to call home tomorrow at 10 AM.",
         "I never wrote poetry in college.",
-        "My interview is tomorrow morning at 10 PM.",
+        "My family video call is tomorrow morning at 10 PM.",
         "Remind me in 30 minutes at 2 PM to call Dad.",
-        "Do not share my interview tomorrow at 10 AM.",
-        "My sister has an interview tomorrow at 10 AM.",
+        "Do not share my family video call tomorrow at 10 AM.",
+        "My sister has a family video call tomorrow at 10 AM.",
         "I have an exam on 2027-02-29 at 6 AM.",
     ],
 )
@@ -205,7 +205,7 @@ def chat_with_provider(**changes):
             "reply": "Try a practice round.",
             "candidate": {
                 "kind": "event",
-                "summary": "First job interview",
+                "summary": "Family video call",
                 "subject": None,
                 "event_time": NEXT.isoformat(),
                 "when": "tomorrow at 10 AM",
@@ -217,7 +217,7 @@ def chat_with_provider(**changes):
     client = provider(handle)
     return asyncio.run(
         client.chat(
-            INTERVIEW,
+            FAMILY_CALL,
             "en",
             now=NOW,
             members={"hidden-member": "Dad"},
@@ -252,22 +252,22 @@ def test_errors_do_not_expose_user_or_provider_values(status):
 
 
 def test_advice_only_completion_recovers_explicit_personal_event():
-    data = {"reply": "Let's practise your introduction.", "candidate": None}
+    data = {"reply": "Which photo would you like to bring?", "candidate": None}
     result = {"choices": [{"message": {"content": json.dumps(data)}}]}
     client = provider(lambda _: httpx.Response(200, json=result))
 
     def ask(text):
         return asyncio.run(client.chat(text, "en", now=NOW))
 
-    answer = ask(INTERVIEW)
+    answer = ask(FAMILY_CALL)
     assert answer.reply == data["reply"]
-    assert answer.candidate.summary == "First job interview"
+    assert answer.candidate.summary == "Family video call"
     assert answer.candidate.event_time == NEXT
     for ambiguous in [
-        "I have no interview tomorrow at 10 AM.",
-        "I have an interview tomorrow at 10 AM. Keep this private.",
-        "Dad has an interview tomorrow at 10 AM.",
-        "I have an interview tomorrow.",
+        "I have no family video call tomorrow at 10 AM.",
+        "I have a family video call tomorrow at 10 AM. Keep this private.",
+        "Dad has a family video call tomorrow at 10 AM.",
+        "I have a family video call tomorrow.",
         "Remind me to prepare tomorrow at 10 AM.",
     ]:
         assert ask(ambiguous).candidate is None

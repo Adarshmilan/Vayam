@@ -5,7 +5,7 @@ import {
   ArrowUp,
   Bell,
   BookHeart,
-  BriefcaseBusiness,
+  Video,
   ChevronRight,
   LoaderCircle,
   LockKeyhole,
@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import { api } from '../shared/api'
+import { familyCall } from '../shared/familyCall'
 import { recordingLimit, useDictation, usePlayback } from '../voice/speech'
 import './assistant.css'
 import { LiveVoice } from './LiveVoice'
@@ -29,12 +30,9 @@ interface AssistantProps {
 }
 
 const starters = {
-  interview: {
-    Icon: BriefcaseBusiness,
-    en: 'Interview prep',
-    hi: 'इंटरव्यू की तैयारी',
-    prompt: 'I have my first job interview tomorrow at 10 AM. Help me prepare.',
-    promptHi: 'कल सुबह 10 बजे मेरा पहला इंटरव्यू है। तैयारी में मदद करें।',
+  familyCall: {
+    Icon: Video,
+    ...familyCall,
   },
   reminder: {
     Icon: Bell,
@@ -101,7 +99,7 @@ export default function Assistant({ initialText, voiceOpen }: AssistantProps) {
   const tooLong = text.trim().length > 4000
   const lastId = messages.at(-1)?.id
   const greeting = t('Hello', 'नमस्ते') + ', ' + me.name + '!'
-  const quickStart = [me.elder ? starters.day : starters.interview, starters.reminder, starters.memory]
+  const quickStart = [me.elder ? starters.day : starters.familyCall, starters.reminder, starters.memory]
   const cancelLabel = hi ? 'रद्द करें' : 'Cancel'
   const clearLabel = hi ? 'चैट मिटाएँ' : 'Clear chat'
   const talkLabel = t('Tap to speak', 'बोलने के लिए टैप करें')

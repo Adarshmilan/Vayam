@@ -27,9 +27,12 @@ def seed(db: Session):
         db.add(Family(id="sharma", name="The Sharma family"))
         db.flush()
     clock = now().astimezone(ZoneInfo("Asia/Kolkata"))
-    known = set(db.scalars(select(Profile.id)))
+    known = {p.id: p for p in db.scalars(select(Profile))}
     for index, (key, (name, relation)) in enumerate((FAMILY | GUESTS).items()):
+        avatar = key if key in FAMILY else None
         if key in known:
+            if known[key].demo:
+                known[key].avatar = avatar
             continue
         db.add(
             Profile(
@@ -37,7 +40,7 @@ def seed(db: Session):
                 demo=True,
                 name=name,
                 relation=relation,
-                avatar=key if key in {"adarsh", "grandpa", "dad", "mom"} else None,
+                avatar=avatar,
                 phone=f"+91000000000{index + 1}",
                 language="hi" if key == "grandpa" else "en",
                 elder=key == "grandpa",
@@ -53,7 +56,7 @@ def seed(db: Session):
     tomorrow = (clock + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
     posts = [
         ("grandpa", "Grandpa used to write poetry in college.", None, 1),
-        ("dad", "Dad has an important presentation at work.", tomorrow, 2),
+        ("dad", "Dad is making mango pickle with Mom.", tomorrow + timedelta(hours=6), 2),
         ("mom", "Mom is starting pottery classes.", tomorrow + timedelta(days=2, hours=6), 4),
         ("arpan", "Arpan learned to ride a bike with Grandpa in the park.", None, 6),
         ("dad", "Dad spent childhood summers exploring the backwaters of Kerala.", None, 8),
