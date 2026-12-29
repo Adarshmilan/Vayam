@@ -112,13 +112,10 @@
 .guest-portraits {
   display: flex;
 }
-.guest-portraits img {
-  width: 34px;
-  height: 34px;
+.guest-portraits .avatar {
   border: 2px solid var(--paper);
-  border-radius: 50%;
 }
-.guest-portraits img + img {
+.guest-portraits .avatar + .avatar {
   margin-left: -13px;
 }
 .guest-bar {
@@ -196,9 +193,8 @@
     padding: 12px;
     gap: 6px;
   }
-  .guest-portraits img {
-    width: 29px;
-    height: 29px;
+  .guest-portraits .avatar + .avatar {
+    margin-left: -16px;
   }
 }
 @media (max-width: 380px) {

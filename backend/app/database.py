@@ -105,5 +105,5 @@ def initialize(engine: Engine, demo: bool) -> None:
     with transaction(engine) as session:
         if session.scalar(select(Profile.id).where(Profile.demo != demo).limit(1)):
             raise RuntimeError("Please use separate databases for demo and authenticated profiles")
-        if demo and not session.get(Profile, "adarsh"):
+        if demo:
             seed(session)

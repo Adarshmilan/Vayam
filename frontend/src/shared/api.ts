@@ -38,9 +38,10 @@ export async function api<T = void>(
   body?: object | FormData,
   signal?: AbortSignal,
 ): Promise<T> {
+  const profile = sessionStorage.getItem(userKey) || 'adarsh'
   if (offlineDemo) {
     const { preview } = await import('../demo/preview')
-    return preview(sessionStorage.getItem(userKey) || 'adarsh', path, method, body) as T
+    return preview(profile, path, method, body) as T
   }
   const headers = new Headers()
   if (path !== '/config') {
@@ -51,7 +52,7 @@ export async function api<T = void>(
       if (!session) throw new Error('Please sign in again.')
       headers.set('Authorization', 'Bearer ' + session.access_token)
     } else {
-      headers.set('X-Demo-User', sessionStorage.getItem(userKey) || 'adarsh')
+      headers.set('X-Demo-User', profile)
     }
   }
   const multipart = body instanceof FormData

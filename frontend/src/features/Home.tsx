@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react'
 import { useApp, when, type Dialog } from '../shared/context'
+import { offlineDemo } from '../shared/api'
 import { Avatar, Empty, Modal, Section } from '../shared/ui'
 import { usePlayback } from '../voice/speech'
 import type { Member, Nudge, Reminder } from '../shared/types'
@@ -35,6 +36,7 @@ export function Home() {
     show,
     t,
   } = useApp()
+  // In the offline demo the fourth slot belongs to a relative instead of Invite.
   const others = members.filter((p) => p.id !== me.id)
   const upcoming = [
     ...items
@@ -92,7 +94,7 @@ export function Home() {
           <section>
             <Section title={t('My family', 'मेरा परिवार')} page="family" />
             <div className="card family-preview">
-              {others.slice(0, 3).map((person) => (
+              {(offlineDemo ? others : others.slice(0, 3)).map((person) => (
                 <button
                   className="face"
                   key={person.id}
@@ -102,14 +104,15 @@ export function Home() {
                   <span className="truncate">{person.name}</span>
                 </button>
               ))}
-              {family ? (
+              {family && !offlineDemo && (
                 <button className="face add-face" onClick={() => show({ kind: 'invite' })}>
                   <span className="add-ring">
                     <Plus size={23} />
                   </span>
                   {t('Invite', 'आमंत्रण')}
                 </button>
-              ) : (
+              )}
+              {!family && (
                 <button className="btn soft" onClick={() => show({ kind: 'setup' })}>
                   <Plus size={18} />
                   {t('Create or join a family', 'परिवार बनाएँ या जुड़ें')}

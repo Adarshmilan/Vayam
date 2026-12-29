@@ -78,11 +78,21 @@ async def test_demo_start(api):
     assert await api("health") == {"status": "ok", "database": "sqlite"}
     config = await api("config")
     assert config["demo"] and not config["sarvam"]
-    assert len(config["profiles"]) == 6
+    assert len(config["profiles"]) == 7
     state = await api()
-    assert [member["id"] for member in state["members"]] == ["adarsh", "grandpa", "dad", "mom"]
+    assert [member["id"] for member in state["members"]] == [
+        "adarsh",
+        "grandpa",
+        "dad",
+        "mom",
+        "arpan",
+    ]
     assert [nudge["kind"] for nudge in state["inbox"]] == ["memory", "event"]
-    assert len(state["items"]) == 7
+    assert len(state["items"]) == 8
+    arpan = await api(user="arpan")
+    assert arpan["me"]["name"] == "Arpan"
+    assert arpan["family"] == state["family"]
+    assert not arpan["reminders"]
     assert {r["text"] for r in state["reminders"]} == {
         "Call Grandpa",
         "Scan the old family photos",

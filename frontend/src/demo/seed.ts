@@ -1,4 +1,5 @@
 import type { Item, Me, Message, Reminder } from '../shared/types'
+import { createProfile, family } from './family'
 
 export type Store = {
   profiles: Me[]
@@ -7,6 +8,7 @@ export type Store = {
   reminders: Record<string, Reminder[]>
   hidden: string[]
   read: string[]
+  snoozedUntil?: Record<string, number>
 }
 export const now = () => new Date().toISOString()
 export const id = () => crypto.randomUUID()
@@ -17,26 +19,7 @@ export function future(hour: number, days = 1) {
   return d.toISOString()
 }
 export function seed(): Store {
-  const profiles = [
-    ['Adarsh', 'Son'],
-    ['Grandpa', 'Grandfather'],
-    ['Mom', 'Mother'],
-    ['Dad', 'Father'],
-  ].map(([name, relation]): Me => ({
-    id: name.toLowerCase(),
-    name,
-    relation,
-    avatar: name.toLowerCase(),
-    phone: null,
-    language: name === 'Grandpa' ? 'hi' : 'en',
-    elder: name === 'Grandpa',
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    muted_ids: [],
-    quiet_start: '22:00',
-    quiet_end: '07:00',
-    checkins: false,
-    checkin_time: '10:00',
-  }))
+  const profiles = family.map(createProfile)
   // Relative dates keep the walkthrough useful whenever the APK is opened.
   function story(owner: string, summary: string, age: number, event_time: string | null = null): Item {
     return {
@@ -57,6 +40,7 @@ export function seed(): Store {
       story('grandpa', 'Grandpa used to write poetry in college.', 1),
       story('dad', 'Dad has an important presentation at work.', 2, future(10)),
       story('mom', 'Mom is starting pottery classes.', 4, future(16, 3)),
+      story('arpan', 'Arpan learned to ride a bike with Grandpa in the park.', 6),
       story('dad', 'Dad spent childhood summers exploring the backwaters of Kerala.', 8),
       story('mom', 'Mom learned her mango pickle recipe from her grandmother.', 16),
       story('dad', 'Dad still has the radio he built with Grandpa.', 21),

@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, Download, Eye, EyeOff } from 'lucide-react'
+import { family } from '../demo/family'
 import { initAuth, toggleDemo, usbTest } from '../shared/api'
 import { describe } from '../shared/context'
-import { Brand, InlineError } from '../shared/ui'
+import { Avatar, Brand, InlineError } from '../shared/ui'
 import './auth.css'
 
 export function Auth({
@@ -153,23 +154,24 @@ export function Auth({
           <div className="auth-divider">or</div>
           <button className="guest-entry" disabled={busy} onClick={toggleDemo}>
             <span className="guest-portraits" aria-hidden="true">
-              {['grandpa', 'mom', 'adarsh', 'dad'].map((id) => (
-                <img key={id} src={'/images/' + id + '.webp'} alt="" />
+              {family.map((person) => (
+                <Avatar key={person.id} member={person} size={30} />
               ))}
             </span>
             <span>
-              Try demo account<small>4 sample profiles · No login</small>
+              Try demo account<small>{family.length} sample profiles · No login</small>
             </span>
             <ArrowRight size={18} />
           </button>
-          {window.location.hostname === 'vayam.onrender.com' && (
-            <a
-              className="android-download"
-              href="https://github.com/Adarshmilan/Vayam/releases/download/v1.3-preview/Vayam-Android.apk"
-            >
-              <Download size={16} aria-hidden="true" /> Download Android APK · v1.3 preview
-            </a>
-          )}
+          {import.meta.env.MODE === 'production' &&
+            window.location.hostname === 'vayam.onrender.com' && (
+              <a
+                className="android-download"
+                href="https://github.com/Adarshmilan/Vayam/releases/download/v1.4-preview/Vayam-Android.apk"
+              >
+                <Download size={16} aria-hidden="true" /> Download Android APK · v1.4 preview
+              </a>
+            )}
         </section>
       </div>
     </div>

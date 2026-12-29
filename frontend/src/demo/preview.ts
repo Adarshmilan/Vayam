@@ -1,14 +1,22 @@
 // Guest sessions stay in this tab or WebView. No Supabase account or server writes.
 import { demoStore } from '../shared/api'
-import type { Item, Me, Nudge, Reminder, State } from '../shared/types'
+import type { Item, Me, Reminder } from '../shared/types'
+import { demoState } from './state'
+import { createProfile, family } from './family'
 import { seed, now, id, future, type Store } from './seed'
 
 export function preview(user: string, path: string, method: string, body?: object) {
   const data: Store = JSON.parse(sessionStorage.getItem(demoStore) ?? 'null') ?? seed()
   const { profiles, items } = data
-  const me = profiles.find((p) => p.id === user)!
-  const messages = (data.messages[user] ??= [])
-  const reminders = (data.reminders[user] ??= [])
+  if (path === '/config') {
+    // Preserve existing edits and recipients when a new demo profile is added.
+    for (const person of family) {
+      if (!profiles.some((p) => p.id === person.id)) profiles.push(createProfile(person))
+    }
+    return save({ demo: true, sarvam: false, profiles })
+  }
+  const me = profiles.find((p) => p.id === user)
+  if (!me) throw new Error('Choose a demo profile.')
   const input = (body ?? {}) as Partial<Item & Reminder & Me>
   const [, resource, target, action] = path.split('/')
   const hi = me.language === 'hi'
@@ -32,65 +40,16 @@ export function preview(user: string, path: string, method: string, body?: objec
     return item
   }
   function remind(text: string, due_at: string | null) {
+    const reminders = (data.reminders[user] ??= [])
     reminders.unshift({ id: id(), text, due_at, done: false })
   }
-  if (resource === 'config') return save({ demo: true, sarvam: false, profiles })
-  if (resource === 'state') {
-    const visible = items.filter(
-      (i) =>
-        i.owner_id === user ||
-        (i.subject_id === user && ['pending', 'shared'].includes(i.status)) ||
-        (i.status === 'shared' && i.recipient_ids.includes(user)),
-    )
-    // Older stories stay in Memories. Only recent shares appear in the preview inbox.
-    const recent = Date.now() - 3 * 86400000
-    const inbox = visible
-      .filter(
-        (i) =>
-          i.status === 'shared' &&
-          i.recipient_ids.includes(user) &&
-          Date.parse(i.created_at) >= recent &&
-          !me.muted_ids.includes(i.subject_id) &&
-          !data.hidden.includes(user + i.id),
-      )
-      .map((i): Nudge => {
-        const name = profiles.find((p) => p.id === i.subject_id)?.name
-        const summary = hi && i.summary === 'First job interview' ? 'नौकरी का पहला इंटरव्यू' : i.summary
-        const text =
-          i.kind === 'event'
-            ? hi
-              ? summary + '। ' + name + ' को शुभकामनाएँ देना चाहेंगे?'
-              : summary + '. Wish ' + name + ' good luck.'
-            : hi
-              ? summary + '। इसके बारे में पूछें।'
-              : summary + ' Ask ' + name + ' about it.'
-        return {
-          id: i.id,
-          kind: i.kind,
-          phase: i.kind === 'event' ? 'before' : 'memory',
-          text,
-          person_id: i.subject_id,
-          item_id: i.id,
-          created_at: i.created_at,
-          read: data.read.includes(user + i.id),
-        }
-      })
-    return {
-      me,
-      members: profiles,
-      family: { id: 'demo', name: 'The Sharma family' },
-      messages,
-      items: visible,
-      inbox,
-      reminders,
-    } satisfies State
-  }
+  if (resource === 'state') return demoState(data, me)
   if (resource === 'me') {
     Object.assign(me, body)
     return save()
   }
   if (resource === 'messages') {
-    messages.length = 0
+    data.messages[user] = []
     return save()
   }
   if (resource === 'chat') {
@@ -111,6 +70,7 @@ export function preview(user: string, path: string, method: string, body?: objec
       reply = hi ? 'रिमाइंडर सहेजा गया।' : 'Added to your preview reminders.'
     } else if (/about my day|आज के दिन/i.test(text))
       reply = hi ? 'आज की सबसे अच्छी बात क्या थी?' : 'What was the best part of your day?'
+    const messages = (data.messages[user] ??= [])
     messages.push(
       { id: id(), role: 'user', text, created_at: now() },
       { id: id(), role: 'assistant', text: reply, created_at: now() },
@@ -118,6 +78,7 @@ export function preview(user: string, path: string, method: string, body?: objec
     return save({ reply })
   }
   if (resource === 'reminders') {
+    const reminders = data.reminders[user] ?? []
     if (!target) remind(input.text!, input.due_at ?? null)
     else if (method === 'DELETE') data.reminders[user] = reminders.filter((r) => r.id !== target)
     else {
@@ -136,13 +97,22 @@ export function preview(user: string, path: string, method: string, body?: objec
         Object.assign(item, body)
         item.status = action === 'private' ? 'private' : item.subject_id === user ? 'shared' : 'pending'
       } else if (action === 'approve' && item.subject_id === user) item.status = 'shared'
-      else item.status = action === 'revoke' ? 'revoked' : 'private'
+      else {
+        item.recipient_ids = []
+        item.status = action === 'revoke' ? 'revoked' : 'private'
+      }
       return save()
     }
   }
-  if (resource === 'inbox' && item && action !== 'snooze') {
-    data.read.push(user + target)
-    if (action === 'dismiss') data.hidden.push(user + target)
+  if (resource === 'inbox' && item) {
+    // Reading or snoozing a shared story affects only the current profile.
+    const key = user + target
+    if (action === 'snooze') {
+      data.snoozedUntil ??= {}
+      data.snoozedUntil[key] = Date.now() + 60 * 60 * 1000
+      data.read = data.read.filter((id) => id !== key)
+    } else if (!data.read.includes(key)) data.read.push(key)
+    if (action === 'dismiss') data.hidden.push(key)
     if (action === 'mute') me.muted_ids.push(item.subject_id)
     return save()
   }

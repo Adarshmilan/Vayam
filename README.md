@@ -4,7 +4,7 @@
 
 Adarsh tells Vayam he has an interview tomorrow. He reviews a short summary and shares it with Grandpa. Grandpa sees a suggestion in Hindi to wish him luck. The original chat stays private. If a story is about someone else, they get to approve it first.
 
-[**Open Vayam**](https://vayam.onrender.com/) · [**Download Android v1.3 preview**](https://github.com/Adarshmilan/Vayam/releases/download/v1.3-preview/Vayam-Android.apk) · [Watch the demo](Vayam-Demo.mp4) · [Build the Android app](frontend/ANDROID.md) · [Set up live voice](backend/VOICE_AGENTS.md)
+[**Open Vayam**](https://vayam.onrender.com/) · [**Download Android v1.4 preview**](https://github.com/Adarshmilan/Vayam/releases/download/v1.4-preview/Vayam-Android.apk) · [Watch the demo](Vayam-Demo.mp4) · [Build the Android app](frontend/ANDROID.md) · [Set up live voice](backend/VOICE_AGENTS.md)
 
 For a quick walkthrough, open the website and select **Try demo account**. The first visit after inactivity may take a minute. The Android preview connects to the same service over Wi-Fi or mobile data.
 
@@ -12,16 +12,16 @@ For a quick walkthrough, open the website and select **Try demo account**. The f
 
 ## Try the demo account
 
-Choose **Try demo account** on the sign-in or signup screen. Start as Adarsh, open **Type instead → Interview prep** and send the sample. Review the summary and share it with Grandpa. On Home, choose **Switch demo profile** to see Grandpa’s Hindi inbox or check what Mom and Dad can see.
+Choose **Try demo account** on the sign-in or signup screen. Start as Adarsh, open **Type instead → Interview prep** and send the sample. Review the summary and share it with Grandpa. On Home, choose **Switch demo profile** to see Grandpa’s Hindi inbox or choose **Arpan**, Mom or Dad to see how the inbox differs for each person.
 
-The four fictional profiles and scripted replies stay in your browser tab or Android session. **Exit demo** clears the session. No account, shared password or Sarvam credits are needed. Use fictional details.
+The five fictional profiles and scripted replies stay in your browser tab or Android session. **Exit demo** clears the session. No account, shared password or Sarvam credits are needed. Use fictional details.
 
 ## Choose how to try it
 
 | Version | What you can try | What you need |
 | --- | --- | --- |
 | Local web demo | Switch profiles, share a memory, schedule a reminder and revoke access | Python, uv and Node.js. SQLite starts with fictional records. |
-| Android v1.3 preview | Sign in to the live service or walk through sharing with sample profiles | [Install the APK](frontend/ANDROID.md). Internet is needed for real accounts. The demo runs on the phone. |
+| Android v1.4 preview | Sign in to the live service or walk through sharing with sample profiles | [Install the APK](frontend/ANDROID.md). Internet is needed for real accounts. The demo runs on the phone. |
 | Connected web or Android | Sign in on separate devices and start live conversations | FastAPI, Supabase Auth and the [service settings](#connect-services) for the features you use |
 
 ## Start the project
@@ -50,7 +50,7 @@ Open [Vayam](http://127.0.0.1:5173/). To stop both services, press Ctrl+C in eac
 
 If Windows blocks port 8000, check [the running API](http://127.0.0.1:8000/docs) first. To use another free port, change the backend command to `--port 8010` and set `$env:VAYAM_PROXY = 'http://127.0.0.1:8010'` before starting Vite in PowerShell.
 
-**Keep the demo on localhost.** Anyone with access can switch profiles. A fresh demo database includes seven memories and events, three personal reminders and six profiles. Your existing data survives restarts. To try the new samples without replacing your data, set `$env:DATABASE_URL = 'sqlite:///./walkthrough.db'` in a fresh PowerShell terminal before starting the demo backend.
+**Keep the demo on localhost.** Anyone with access can switch profiles. A fresh demo database includes eight memories and events, three personal reminders and seven profiles (five in the Sharma family, plus Priya and Arjun for the invitation walkthrough). Your existing data survives restarts. To try the new samples without replacing your data, set `$env:DATABASE_URL = 'sqlite:///./walkthrough.db'` in a fresh PowerShell terminal before starting the demo backend.
 
 ## Walk through the demo
 
@@ -93,13 +93,15 @@ Open [the local health check](http://127.0.0.1:5173/api/health) to confirm the r
 
 | To change | Start here |
 | --- | --- |
-| Screens and interactions | [React features](frontend/src/features) and [navigation](frontend/src/main.tsx) |
+| Screens and interactions | [React features](frontend/src/features) and [navigation](frontend/src/features/Navigation.tsx) and [app startup](frontend/src/main.tsx) |
 | Language search, labels or greetings | [Language catalogue](frontend/src/i18n/languages.ts), [interface labels](frontend/src/i18n/labels.ts) and [call text](frontend/src/i18n/calls.ts) |
 | Audio and live calls | [Browser audio hooks](frontend/src/voice) and [voice session endpoint](backend/app/voice_agent.py) |
 | API requests and shared data types | [Frontend client](frontend/src/shared) and [FastAPI app](backend/app/main.py) |
 | Reply language and family suggestions | [Provider languages](backend/app/languages.py), [Sarvam adapter](backend/app/ai.py) and [scheduler](backend/app/scheduler.py) |
-| Fictional examples | [Web fixtures](backend/app/seed.py) and [offline APK fixtures](frontend/src/demo/seed.ts) |
+| Fictional examples | [Local SQLite examples](backend/app/seed.py), [demo profiles](frontend/src/demo/family.ts) and [shared web and Android stories](frontend/src/demo/seed.ts) |
 | Artwork and icons | [Asset credits](frontend/ARTWORK.md) and [public files](frontend/public) |
+
+The website and APK share the same demo code. [preview.ts](frontend/src/demo/preview.ts) handles edits within the current session. [state.ts](frontend/src/demo/state.ts) filters stories and suggestions for the selected profile. Signed-in requests use [the API client](frontend/src/shared/api.ts) and the backend checks permissions separately.
 
 ## Verify
 

@@ -43,10 +43,12 @@ export function Family() {
       <div>
         <div className="toolbar">
           <h2>{family.name}</h2>
-          <button className="btn primary" onClick={() => show({ kind: 'invite' })}>
-            <UserRoundPlus size={18} />
-            {t('Invite member', 'आमंत्रित करें')}
-          </button>
+          {!offlineDemo && (
+            <button className="btn primary" onClick={() => show({ kind: 'invite' })}>
+              <UserRoundPlus size={18} />
+              {t('Invite member', 'आमंत्रित करें')}
+            </button>
+          )}
         </div>
         <div className="people">
           {members.map((m) => (
@@ -204,6 +206,8 @@ function Account() {
     go,
     notify,
   } = useApp()
+  // Use the live profile after a settings edit. The config only loads at startup.
+  const profiles = config.demo ? config.profiles.map((p) => (p.id === me.id ? me : p)) : [me]
   async function logout() {
     const { error } = await (await initAuth()).auth.signOut({ scope: 'local' })
     if (error) notify(describe(error))
@@ -225,7 +229,7 @@ function Account() {
         </p>
       )}
       <div className="menu-list">
-        {(config.demo ? config.profiles : [me]).map((m) => (
+        {profiles.map((m) => (
           <button
             key={m.id}
             onClick={() => {
@@ -235,9 +239,9 @@ function Account() {
               window.location.reload()
             }}
           >
-            <Avatar member={me.id === m.id ? me : m} size={42} />
+            <Avatar member={m} size={42} />
             <span>
-              {m.id === me.id ? me.name : m.name}
+              {m.name}
               <small>
                 {m.relation} · {languages[m.language][0]}
               </small>

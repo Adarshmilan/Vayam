@@ -45,7 +45,7 @@ test('guest profiles switch locally, without cloud traffic, and exit clears sess
   await page.getByRole('button', { name: /Try demo account/ }).click()
   await click('Switch demo profile')
   const dialog = page.getByRole('dialog')
-  for (const name of ['Grandpa', 'Adarsh', 'Mom', 'Dad'])
+  for (const name of ['Grandpa', 'Adarsh', 'Mom', 'Dad', 'Arpan'])
     await expect(dialog.getByRole('button', { name: new RegExp(name) })).toBeVisible()
   await dialog.getByRole('button', { name: /Grandpa/ }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi')
@@ -55,6 +55,35 @@ test('guest profiles switch locally, without cloud traffic, and exit clears sess
   expect(
     await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('vayam:'))),
   ).toEqual([])
+})
+
+test('Arpan has a separate inbox and can snooze without changing Adarsh’s view', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.route('**/api/config', (route) => route.fulfill({ json: signedInConfig }))
+  await page.goto('/')
+  await page.getByRole('button', { name: /Try demo account.*5 sample profiles/ }).click()
+  await expect(page.locator('.family-preview')).toContainText('Arpan')
+  const switchTo = async (name: string) => {
+    await page.getByRole('button', { name: 'Switch demo profile' }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: new RegExp(name) })
+      .click()
+    await expect(page.getByRole('heading', { name: new RegExp(name) })).toBeVisible()
+  }
+  await switchTo('Arpan')
+  await expect(page.getByText('Scan the old family photos')).toHaveCount(0)
+  const options = page.getByRole('button', { name: 'Options for Grandpa' })
+  await options.click()
+  await page.getByRole('button', { name: 'Remind me in an hour' }).click()
+  await expect(options).toHaveCount(0)
+  await switchTo('Adarsh')
+  await expect(options).toBeVisible()
+  await switchTo('Arpan')
+  await expect(options).toHaveCount(0)
+  await page.clock.setFixedTime(new Date(Date.now() + 61 * 60 * 1000))
+  await page.reload()
+  await expect(options).toBeVisible()
 })
 test('guest mode still opens when the backend is unreachable', async ({ page }) => {
   await page.route('**/api/config', (route) => route.abort())

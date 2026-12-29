@@ -9,41 +9,53 @@ from sqlalchemy.orm import Session
 from .models import Family, Item, Nudge, Profile, Recipient, Reminder, now
 from .scheduler import schedule_item, schedule_reminder
 
+# Only the Sharma family receives sample stories. Priya and Arjun start outside it
+# so the local demo can also demonstrate creating and joining a separate family.
+FAMILY = {
+    "adarsh": ("Adarsh", "Son"),
+    "grandpa": ("Grandpa", "Grandfather"),
+    "dad": ("Dad", "Father"),
+    "mom": ("Mom", "Mother"),
+    "arpan": ("Arpan", "Son"),
+}
+GUESTS = {"priya": ("Priya", "Member"), "arjun": ("Arjun", "Member")}
+
 
 def seed(db: Session):
+    existing = db.get(Family, "sharma")
+    if not existing:
+        db.add(Family(id="sharma", name="The Sharma family"))
+        db.flush()
     clock = now().astimezone(ZoneInfo("Asia/Kolkata"))
-    tomorrow = (clock + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
-    db.add(Family(id="sharma", name="The Sharma family"))
-    db.flush()
-    profiles = [
-        ("adarsh", "Adarsh", "Son", "en"),
-        ("grandpa", "Grandpa", "Grandfather", "hi"),
-        ("dad", "Dad", "Father", "en"),
-        ("mom", "Mom", "Mother", "en"),
-        ("priya", "Priya", "Member", "en"),
-        ("arjun", "Arjun", "Member", "en"),
-    ]
-    for index, (key, name, relation, lang) in enumerate(profiles):
+    known = set(db.scalars(select(Profile.id)))
+    for index, (key, (name, relation)) in enumerate((FAMILY | GUESTS).items()):
+        if key in known:
+            continue
         db.add(
             Profile(
                 id=key,
                 demo=True,
                 name=name,
                 relation=relation,
-                avatar=key if index < 4 else None,
+                avatar=key if key in {"adarsh", "grandpa", "dad", "mom"} else None,
                 phone=f"+91000000000{index + 1}",
-                language=lang,
+                language="hi" if key == "grandpa" else "en",
                 elder=key == "grandpa",
                 checkins=key == "grandpa",
-                family_id="sharma" if index < 4 else None,
+                family_id="sharma" if key in FAMILY else None,
                 created_at=clock - timedelta(days=60) + timedelta(minutes=index),
             )
         )
+    # Add missing profiles on an upgrade without changing anyone's old sharing choices.
+    if existing:
+        return
     db.flush()
+    tomorrow = (clock + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
     posts = [
         ("grandpa", "Grandpa used to write poetry in college.", None, 1),
         ("dad", "Dad has an important presentation at work.", tomorrow, 2),
         ("mom", "Mom is starting pottery classes.", tomorrow + timedelta(days=2, hours=6), 4),
+        ("arpan", "Arpan learned to ride a bike with Grandpa in the park.", None, 6),
         ("dad", "Dad spent childhood summers exploring the backwaters of Kerala.", None, 8),
         ("mom", "Mom learned her mango pickle recipe from her grandmother.", None, 16),
         ("dad", "Dad still has the radio he built with Grandpa.", None, 21),
@@ -62,7 +74,7 @@ def seed(db: Session):
         )
         db.add(item)
         db.flush()
-        for member, *_ in profiles[:4]:
+        for member in FAMILY:
             if author != member:
                 db.add(Recipient(item_id=item.id, user_id=member))
         if time or author == "grandpa":

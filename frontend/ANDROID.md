@@ -1,10 +1,10 @@
 # Vayam for Android
 
-[Download Vayam v1.3 preview](https://github.com/Adarshmilan/Vayam/releases/download/v1.3-preview/Vayam-Android.apk) or [open the website](https://vayam.onrender.com/). The APK updates the v1.2 preview in place. Open it on Android and sign in over Wi-Fi or mobile data. No USB cable or laptop is required. **Try demo account** opens four fictional profiles, even while the server wakes up.
+[Download Vayam v1.4 preview](https://github.com/Adarshmilan/Vayam/releases/download/v1.4-preview/Vayam-Android.apk) or [open the website](https://vayam.onrender.com/). The APK updates earlier previews in place. Open it on Android and sign in over Wi-Fi or mobile data. No USB cable or laptop is required. **Try demo account** opens five fictional profiles, even while the server wakes up.
 
 ## Local USB build for developers
 
-Install `Vayam-Local.apk` over Vayam Preview. Choose **Try demo account** to try fictional data without a computer. Tap **Profile → Exit demo** to return to the start screen.
+Build `Vayam-Local.apk` with the USB script below and install it on a test device. Choose **Try demo account** to try fictional data without a computer. Tap **Profile → Exit demo** to return to the start screen.
 
 For signed-in testing on the paired laptop, enable USB debugging on a test phone, connect it with a data cable and authorize this computer. Double-click [Start-Vayam-USB.cmd](../Start-Vayam-USB.cmd) and keep the window open. When it says **Ready**, open Vayam, tap **Retry** if prompted and choose **Sign in** or **Sign up**. This mode uses the project's real Supabase accounts and data. Sarvam requests may consume credits. Sign out when finished, press Ctrl+C in the launcher and disable USB debugging.
 
