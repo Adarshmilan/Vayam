@@ -46,7 +46,7 @@ If Windows blocks port 8000, check [the running API](http://127.0.0.1:8000/docs)
 
 Open the globe on Home or choose **More → Language** on a phone. Search by English name, native script or aliases such as Bangla and Bojpuri. Selecting a language here saves it for the current profile. In Settings, choose **Save settings** after selecting a language.
 
-Vayam has 12 profile languages. The main navigation, assistant greetings and call controls use the selected language. Some secondary screens and example prompts still use English. Scripted demo replies are in English or Hindi.
+Vayam has 12 profile languages. The main navigation, assistant greetings and call controls use the selected language. Some secondary screens and example prompts still use English. Offline examples are in English or Hindi. Custom demo questions use the selected language when Sarvam is connected.
 
 - **Live voice** supports Bengali, English, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu. Enable all 11 on the Sarvam agent. The next call starts with a greeting in the saved profile language.
 - **Bhojpuri** has its own text and greeting. Speech and translation use Hindi. Pronunciation may differ from a native Bhojpuri voice.
@@ -66,6 +66,12 @@ A fresh copy runs without keys. Use the two `.env.example` files as templates. P
 See [backend setup](../backend/README.md) for PostgreSQL, API routes and scheduling. Vayam creates the schema on a fresh database. Do not reuse the demo database for signed-in users.
 
 Open [the local health check](http://127.0.0.1:5173/api/health) to confirm the running backend can query the profiles table. With Supabase Postgres, the response should report `"database": "postgresql"`. Look for the tables under the `vayam` schema in the Supabase Table Editor.
+
+### Guest text chat
+
+The connected web and Android demo can use `POST /api/demo/chat` without a login. It accepts a message of up to 1,000 characters, the selected language, time zone, elder mode and up to four recent messages from that demo profile. Sarvam processes this text. The endpoint has no database access. Proposals stay local and require the same sharing review as sample prompts.
+
+The Docker image enables up to 60 guest requests per hour and 10 per minute, shared by all visitors in one server process. These requests consume Sarvam credits. The counters reset on restart. Set `GUEST_CHAT_PER_HOUR=0` to disable the endpoint or choose a lower cap. For local development outside Docker it defaults to zero. A live chat needs the server's `SARVAM_API_KEY`. The standalone offline APK never sends guest chat requests.
 
 ## Find the code
 

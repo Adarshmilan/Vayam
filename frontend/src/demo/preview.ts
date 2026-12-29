@@ -1,13 +1,20 @@
 // Guest sessions stay in this tab or WebView. No Supabase account or server writes.
-import { familyCall } from '../shared/familyCall'
+import { replyToGuest } from './chat'
 import { demoStore } from '../shared/api'
 import type { Item, Me, Reminder } from '../shared/types'
 import { demoState } from './state'
 import { createProfile, family } from './family'
-import { seed, now, id, future, type Store } from './seed'
+import { seed, now, id, type Store } from './seed'
 
-export function preview(user: string, path: string, method: string, body?: object) {
-  const data: Store = JSON.parse(sessionStorage.getItem(demoStore) ?? 'null') ?? seed()
+export async function preview(
+  user: string,
+  path: string,
+  method: string,
+  body?: object,
+  signal?: AbortSignal,
+) {
+  const snapshot = sessionStorage.getItem(demoStore)
+  const data: Store = snapshot ? JSON.parse(snapshot) : seed()
   const { profiles, items } = data
   if (path === '/config') {
     // Preserve existing edits and recipients when a new demo profile is added.
@@ -22,7 +29,6 @@ export function preview(user: string, path: string, method: string, body?: objec
   if (!me) throw new Error('Choose a demo profile.')
   const input = (body ?? {}) as Partial<Item & Reminder & Me>
   const [, resource, target, action] = path.split('/')
-  const hi = me.language === 'hi'
   function save(result?: object) {
     sessionStorage.setItem(demoStore, JSON.stringify(data))
     return result
@@ -57,22 +63,12 @@ export function preview(user: string, path: string, method: string, body?: objec
   }
   if (resource === 'chat') {
     const text = input.text ?? ''
-    let reply = hi
-      ? 'डेमो में ऊपर दिए गए उदाहरण आज़माएँ।'
-      : 'Try a sample prompt in this preview. Live chat needs a connected account.'
-    if (text === familyCall.prompt || text === familyCall.promptHi) {
-      draft(hi ? familyCall.hi : familyCall.en, future(10))
-      reply = hi
-        ? 'सबसे एक पुरानी तस्वीर की कहानी पूछिए। साझा करने से पहले कॉल का समय जाँच लें।'
-        : 'Try asking everyone to tell the story behind an old photo. Review the call details before sharing.'
-    } else if (/write poetry in college|कॉलेज में कविताएँ/i.test(text)) {
-      draft(hi ? 'कॉलेज में कविताएँ लिखना' : 'Writing poetry in college', null)
-      reply = hi ? 'आपकी पसंदीदा कविता कौन सी थी?' : 'What was your favourite poem?'
-    } else if (/call home tomorrow at 6 PM|कल शाम 6 बजे घर/i.test(text)) {
-      remind(hi ? 'घर फ़ोन करें' : 'Call home', future(18))
-      reply = hi ? 'रिमाइंडर सहेजा गया।' : 'Added to your preview reminders.'
-    } else if (/about my day|आज के दिन/i.test(text))
-      reply = hi ? 'आज की सबसे अच्छी बात क्या थी?' : 'What was the best part of your day?'
+    const { reply, candidate } = await replyToGuest(text, me, data.messages[user] ?? [], signal)
+    if (signal?.aborted) return
+    if (sessionStorage.getItem(demoStore) !== snapshot)
+      throw new Error('Your demo changed during this reply. Please send again.')
+    if (candidate?.kind === 'reminder') remind(candidate.summary, candidate.event_time)
+    else if (candidate) draft(candidate.summary, candidate.event_time, candidate.subject_id ?? user)
     const messages = (data.messages[user] ??= [])
     messages.push(
       { id: id(), role: 'user', text, created_at: now() },

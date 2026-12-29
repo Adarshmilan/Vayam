@@ -1,5 +1,6 @@
 """Private conversations, voice and reminders."""
 
+from time import monotonic
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
@@ -9,7 +10,8 @@ from sqlalchemy.orm import Session
 from .auth import DB, User, household
 from .models import Item, Message, Nudge, Reminder, now
 from .scheduler import schedule_reminder
-from .schemas import Chat, ReminderCreate, ReminderUpdate, Speech
+from .schemas import Chat, GuestChat, ReminderCreate, ReminderUpdate, Speech
+from .seed import FAMILY
 
 router = APIRouter(tags=["Personal assistant"])
 
@@ -20,6 +22,31 @@ def save_reminder(db: Session, me_id: str, body: ReminderCreate) -> Reminder:
     db.flush()
     schedule_reminder(db, reminder)
     return reminder
+
+
+@router.post("/demo/chat")
+async def guest_chat(body: GuestChat, request: Request):
+    """Answer one guest turn without access to signed-in profiles or database writes."""
+    state = request.app.state
+    limit = state.settings.guest_chat_per_hour
+    if not limit or not state.ai.enabled:
+        raise HTTPException(503, "Demo chat is offline. Try a sample prompt.")
+
+    # The hosted app uses one worker. Reserve a slot before awaiting the provider.
+    clock = monotonic()
+    starts = state.guest_requests
+    starts[:] = [t for t in starts if t > clock - 3600]
+    if len(starts) >= limit or sum(t > clock - 60 for t in starts) >= 10:
+        raise HTTPException(429, "Demo chat is busy. Try a sample prompt or come back later.")
+    starts.append(clock)
+    return await state.ai.chat(
+        body.text,
+        body.language,
+        now=now().astimezone(ZoneInfo(body.timezone)),
+        history=[turn.model_dump() for turn in body.history],
+        elder=body.elder,
+        members={key: name for key, (name, _) in FAMILY.items()},
+    )
 
 
 @router.post("/chat")

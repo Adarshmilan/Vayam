@@ -41,7 +41,7 @@ export async function api<T = void>(
   const profile = sessionStorage.getItem(userKey) || 'adarsh'
   if (offlineDemo) {
     const { preview } = await import('../demo/preview')
-    return preview(profile, path, method, body) as T
+    return preview(profile, path, method, body, signal) as Promise<T>
   }
   const headers = new Headers()
   if (path !== '/config') {
@@ -55,6 +55,21 @@ export async function api<T = void>(
       headers.set('X-Demo-User', profile)
     }
   }
+  return request<T>(path, method, headers, body, signal)
+}
+
+// Guest messages never inherit sign-in tokens or a demo profile header.
+export function guestChat<T>(body: object, signal?: AbortSignal) {
+  return request<T>('/demo/chat', 'POST', new Headers(), body, signal)
+}
+
+async function request<T>(
+  path: string,
+  method: string,
+  headers: Headers,
+  body?: object,
+  signal?: AbortSignal,
+): Promise<T> {
   const multipart = body instanceof FormData
   if (body && !multipart) headers.set('Content-Type', 'application/json')
   const base = import.meta.env.VITE_API_BASE || '/api'

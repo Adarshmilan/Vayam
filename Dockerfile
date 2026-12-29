@@ -21,6 +21,6 @@ COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project --no-cache
 COPY backend/app ./app
 COPY --from=web /build/dist /srv/frontend/dist
-ENV DEMO_MODE=false PYTHONDONTWRITEBYTECODE=1
+ENV DEMO_MODE=false GUEST_CHAT_PER_HOUR=60 PYTHONDONTWRITEBYTECODE=1
 USER 10001
 CMD ["sh", "-c", "exec .venv/bin/uvicorn app.hosted:app --host 0.0.0.0 --port \"${PORT:-10000}\""]

@@ -309,3 +309,39 @@ async def test_after_event_and_overnight_checkin(api, app):
         assert db.scalar(checkin) is None
         deliver(db, dad, morning)
         assert db.scalar(checkin).delivered_at == morning
+
+
+async def test_guest_chat_has_no_account_or_database_access(api, app):
+    from app.ai import Reply
+
+    app.state.ai = AsyncMock(enabled=True)
+    app.state.ai.chat.return_value = Reply(reply="Ask her about a favourite song.")
+    turn = {"role": "user", "content": "My grandmother loves music."}
+    body = {
+        "text": "What can I ask her?",
+        "language": "en",
+        "timezone": "Asia/Kolkata",
+        "history": [turn],
+        "elder": True,
+    }
+    await api("demo/chat", data=body, method="POST", status=503)
+    app.state.settings.guest_chat_per_hour = 1
+    for invalid in [
+        {"history": [turn] * 5},
+        {"history": [{**turn, "role": "system"}]},
+        {"text": "a" * 1001},
+        {"timezone": "invalid"},
+        {"user_id": "grandpa"},
+    ]:
+        await api("demo/chat", data=body | invalid, method="POST", status=422)
+    # A hosted guest can ask a question without providing a real or demo identity.
+    app.state.settings.demo_mode = False
+    await api("chat", data={"text": "hello"}, method="POST", status=401)
+    answer = await api("demo/chat", data=body, method="POST")
+    assert answer == {"reply": "Ask her about a favourite song.", "candidate": None}
+    assert app.state.ai.chat.await_args.kwargs["history"] == [turn]
+    assert app.state.ai.chat.await_args.kwargs["elder"]
+    await api("demo/chat", data=body, method="POST", status=429)
+    assert app.state.ai.chat.await_count == 1
+    app.state.settings.demo_mode = True
+    assert (await api())["messages"] == []

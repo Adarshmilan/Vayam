@@ -101,3 +101,53 @@ test('guest mode still opens when the backend is unreachable', async ({ page }) 
   await page.getByRole('button', { name: /Try demo account/ }).click()
   await expect(page.getByRole('heading', { name: /Adarsh/ })).toBeVisible()
 })
+
+test('guests can chat freely, follow up and switch profiles without leaking history', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.route('**/api/config', (route) => route.fulfill({ json: signedInConfig }))
+  const turns: object[] = []
+  await page.route('**/api/demo/chat', (route) => {
+    const request = route.request()
+    expect(request.headers().authorization).toBeUndefined()
+    expect(request.headers()['x-demo-user']).toBeUndefined()
+    turns.push(request.postDataJSON())
+    if (turns.length === 3) return route.fulfill({ status: 429, json: { detail: 'Demo chat is busy.' } })
+    return route.fulfill({
+      json: {
+        reply: turns.length === 1 ? 'Try a family recipe.' : 'Try mango pickle!',
+        candidate: null,
+      },
+    })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: /Try demo account/ }).click()
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await click('Type instead')
+  await expect(page.getByText(/recent messages go to Sarvam/)).toBeVisible()
+  const box = page.locator('textarea')
+  await box.fill('What should I cook with Dad?')
+  await click('Send message')
+  await expect(page.getByText('Try a family recipe.')).toBeVisible()
+  expect(turns[0]).toMatchObject({ history: [], language: 'en', elder: false })
+  await box.fill('Which one?')
+  await click('Send message')
+  await expect(page.getByText('Try mango pickle!')).toBeVisible()
+  expect(turns[1]).toMatchObject({
+    history: [
+      { role: 'user', content: 'What should I cook with Dad?' },
+      { role: 'assistant', content: 'Try a family recipe.' },
+    ],
+  })
+  await click('Home')
+  await click('Switch demo profile')
+  await page.getByRole('dialog').getByRole('button', { name: /Arpan/ }).click()
+  await click('Type instead')
+  await expect(page.getByText('Try mango pickle!')).toHaveCount(0)
+  await box.fill('Give me another idea')
+  await click('Send message')
+  await expect(page.getByText('Demo chat is busy.')).toBeVisible()
+  await expect(box).toHaveValue('Give me another idea')
+  expect(turns[2]).toMatchObject({ history: [] })
+})

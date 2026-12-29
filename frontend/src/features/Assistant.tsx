@@ -18,8 +18,8 @@ import {
   VolumeX,
   X,
 } from 'lucide-react'
-import { api } from '../shared/api'
-import { familyCall } from '../shared/familyCall'
+import { api, offlineDemo, previewOnly } from '../shared/api'
+import { familyCall, reminder, memory, day } from '../shared/prompts'
 import { recordingLimit, useDictation, usePlayback } from '../voice/speech'
 import './assistant.css'
 import { LiveVoice } from './LiveVoice'
@@ -36,24 +36,15 @@ const starters = {
   },
   reminder: {
     Icon: Bell,
-    en: 'Set a reminder',
-    hi: 'याद दिलाएँ',
-    prompt: 'Remind me to call home tomorrow at 6 PM.',
-    promptHi: 'कल शाम 6 बजे घर फ़ोन करने की याद दिलाना।',
+    ...reminder,
   },
   memory: {
     Icon: BookHeart,
-    en: 'Recall a memory',
-    hi: 'पुरानी यादें',
-    prompt: 'I used to write poetry in college.',
-    promptHi: 'मैं कॉलेज में कविताएँ लिखता था।',
+    ...memory,
   },
   day: {
     Icon: MessageCircle,
-    en: 'Talk about my day',
-    hi: 'मेरे दिन की बात',
-    prompt: 'Let’s talk about my day.',
-    promptHi: 'आज के दिन की बात करें।',
+    ...day,
   },
 }
 
@@ -96,7 +87,9 @@ export default function Assistant({ initialText, voiceOpen }: AssistantProps) {
     (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at),
   )
   const hasHistory = thread.length > 0 || Boolean(sending)
-  const tooLong = text.trim().length > 4000
+  const guest = offlineDemo && !previewOnly
+  const limit = guest ? 1000 : 4000
+  const tooLong = text.trim().length > limit
   const lastId = messages.at(-1)?.id
   const greeting = t('Hello', 'नमस्ते') + ', ' + me.name + '!'
   const quickStart = [me.elder ? starters.day : starters.familyCall, starters.reminder, starters.memory]
@@ -138,6 +131,12 @@ export default function Assistant({ initialText, voiceOpen }: AssistantProps) {
           hi
             ? 'बदलाव सहेज लिया गया है। चैट दोबारा खोलें।'
             : 'Saved. Reopen the chat to see the latest changes.',
+        )
+      else if (message && guest && (hi || problem instanceof TypeError))
+        setError(
+          hi
+            ? 'अभी जवाब नहीं मिला। फिर कोशिश करें या कोई उदाहरण चुनें।'
+            : 'Couldn’t reach chat. Check your connection or try a sample prompt.',
         )
       else if (!hi && problem instanceof Error && !(problem instanceof TypeError))
         setError(problem.message)
@@ -191,7 +190,17 @@ export default function Assistant({ initialText, voiceOpen }: AssistantProps) {
         <span className="chat-privacy">
           <LockKeyhole /> {t('Private chat', 'निजी चैट')}
         </span>
-        <span className="chat-provider">{sarvam ? 'Sarvam AI' : hi ? 'डेमो' : 'Demo replies'}</span>
+        <span className="chat-provider">
+          {guest
+            ? hi
+              ? 'सरवम डेमो'
+              : 'Sarvam demo'
+            : sarvam
+              ? 'Sarvam AI'
+              : hi
+                ? 'डेमो'
+                : 'Demo replies'}
+        </span>
         {liveVoice && (
           <LiveVoice language={me.language} disabled={busy || showMic} onOpen={playback.stop} />
         )}
@@ -449,12 +458,18 @@ export default function Assistant({ initialText, voiceOpen }: AssistantProps) {
         )}
         {tooLong && (
           <p className="chat-error" role="alert">
-            {hi ? 'संदेश 4000 अक्षरों तक सीमित रखें।' : 'Shorten your message to 4,000 characters.'}
+            {hi
+              ? 'संदेश ' + limit + ' अक्षरों तक सीमित रखें।'
+              : 'Shorten your message to ' + limit + ' characters.'}
           </p>
         )}
         {!showMic && (
           <small>
-            {t('You decide what your family can see.', 'आपकी अनुमति से ही परिवार में कुछ साझा होगा।')}
+            {guest
+              ? hi
+                ? 'अपने सवाल और पिछले 4 संदेश Sarvam को भेजे जाते हैं। निजी जानकारी न लिखें।'
+                : 'Your questions and up to 4 recent messages go to Sarvam. Use fictional details.'
+              : t('You decide what your family can see.', 'आपकी अनुमति से ही परिवार में कुछ साझा होगा।')}
           </small>
         )}
       </div>

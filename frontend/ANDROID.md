@@ -1,6 +1,6 @@
 # Vayam for Android
 
-[Download Vayam v1.5 preview](https://github.com/Adarshmilan/Vayam/releases/download/v1.5-preview/Vayam-Android.apk) or [open the website](https://vayam.onrender.com/). The APK updates earlier previews in place. Open it on Android and sign in over Wi-Fi or mobile data. No USB cable or laptop is required. **Try demo account** opens five fictional profiles, even while the server wakes up.
+[Download Vayam v1.6 preview](https://github.com/Adarshmilan/Vayam/releases/download/v1.6-preview/Vayam-Android.apk) or [open the website](https://vayam.onrender.com/). The APK updates earlier previews in place. Open it on Android and sign in over Wi-Fi or mobile data. No USB cable or laptop is required. **Try demo account** opens five fictional profiles, even while the server wakes up.
 
 ## Local USB build for developers
 
@@ -12,7 +12,7 @@ The launcher forwards port 8877 over USB to a loopback-only HTTPS bridge. It use
 
 ## Offline walkthrough
 
-Use the preview for fictional examples only. Each phone runs its own session. No FastAPI server, payment, account or Sarvam key is needed. Closing the app may discard the session. Profiles are switchable, without passwords. The preview uses scripted replies. Invitations, timed delivery, remote AI and synchronization require the connected app. Phone or SMS links may open another app on the device.
+Use the preview for fictional examples only. Each phone runs its own session. No FastAPI server, payment, account or Sarvam key is needed. Closing the app may discard the session. Profiles are switchable, without passwords. The four sample prompts work offline. In the connected preview, type your own question for a live Sarvam reply without signing in. The current message and up to four recent messages from that demo profile go to Sarvam. Invitations, live voice calls, timed delivery and synchronization require sign-in. Phone or SMS links may open another app on the device.
 
 1. Tap **Try demo account** in the connected preview or **Explore Vayam** in a standalone offline build. Then tap **Type instead**.
 2. Tap **Family video call**, send the example, and tap **Review sharing**.

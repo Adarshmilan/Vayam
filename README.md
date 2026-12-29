@@ -4,7 +4,7 @@
 
 Grandpa used to write poetry in college. Does he still remember a line? Vayam turns moments like this into questions a family member can ask, in a language they’re comfortable with. The person telling the story chooses what to share and who gets to see it.
 
-[**Open Vayam**](https://vayam.onrender.com/) · [**Android v1.5 preview**](https://github.com/Adarshmilan/Vayam/releases/download/v1.5-preview/Vayam-Android.apk) · [**15-second walkthrough**](docs/media/family-demo.mp4)
+[**Open Vayam**](https://vayam.onrender.com/) · [**Android v1.6 preview**](https://github.com/Adarshmilan/Vayam/releases/download/v1.6-preview/Vayam-Android.apk) · [**15-second walkthrough**](docs/media/family-demo.mp4)
 
 ## One photo, two languages
 
@@ -19,7 +19,9 @@ Try it on your phone or in a browser. Choose **Try demo account**. No signup or 
 3. Go to **Home → Switch demo profile → Grandpa**. He sees the plan in Hindi and a suggestion to tell Adarsh the story behind an old photo. The original chat stays with Adarsh.
 4. Switch to **Arpan**. He didn’t get the update. Switch back to Adarsh, open **Privacy** under **More** on mobile and revoke sharing. Check Grandpa’s inbox again.
 
-The demo runs locally in one tab or Android session with five sample profiles and scripted replies. **Exit demo** clears it. Use fictional details. Sign in for separate devices, live AI and persistent data.
+**Try an original question.** Type “What can I ask Grandpa about the place he grew up?” Then ask “Can you make that more playful?” No login is needed for demo text chat.
+
+The connected demo sends custom messages and up to four recent turns from the selected profile to Sarvam through Vayam. Use fictional details. The four built-in examples work offline. History and drafts stay in the browser tab or Android session and **Exit demo** clears them. Sign in for live voice calls and cross-device sync.
 
 ## What crosses the family boundary?
 
@@ -38,7 +40,7 @@ The demo runs locally in one tab or Android session with five sample profiles an
 | Tap Listen | [Bulbul](backend/app/ai.py) | Spoken audio for the selected text |
 | Start a live AI call | [Sarvam Voice Agents](backend/VOICE_AGENTS.md) | A separate conversation with a greeting in the saved language. Calls don’t create shared stories or reminders. |
 
-The app offers 12 profile languages. Live voice requires the corresponding language enabled on the agent. Bhojpuri uses Hindi for speech and translation. The scripted demo focuses on English and Hindi. [Data sent to Sarvam](backend/SARVAM.md) · [Language guide](docs/SETUP.md#choose-a-language)
+The app offers 12 profile languages. Live voice requires the corresponding language enabled on the agent. Bhojpuri uses Hindi for speech and translation. The offline examples use English and Hindi. [Data sent to Sarvam](backend/SARVAM.md) · [Language guide](docs/SETUP.md#choose-a-language)
 
 ## Run it locally
 

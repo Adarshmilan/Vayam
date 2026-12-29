@@ -2,12 +2,12 @@ from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
     StringConstraints,
-    field_validator,
     model_validator,
 )
 
@@ -22,28 +22,29 @@ class Form(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+def valid_timezone(value: str) -> str:
+    try:
+        ZoneInfo(value)
+    except (ValueError, ZoneInfoNotFoundError) as exc:
+        raise ValueError("Use a valid IANA time zone") from exc
+    return value
+
+
+Timezone = Annotated[str, Field(min_length=1, max_length=64), AfterValidator(valid_timezone)]
+
+
 class ProfileUpdate(Form):
     name: Name | None = None
     relation: Name | None = None
     phone: str | None = Field(None, pattern=r"^\+?[0-9][0-9 ()-]{5,22}$")
     language: Language | None = None
     elder: bool | None = None
-    timezone: str | None = Field(None, max_length=64)
+    timezone: Timezone | None = None
     checkins: bool | None = None
     checkin_time: Clock | None = None
     quiet_start: Clock | None = None
     quiet_end: Clock | None = None
     muted_ids: list[Name] | None = Field(None, max_length=100)
-
-    @field_validator("timezone")
-    @classmethod
-    def timezone_exists(cls, value):
-        if value is not None:
-            try:
-                ZoneInfo(value)
-            except (ValueError, ZoneInfoNotFoundError) as exc:
-                raise ValueError("Use a valid IANA time zone") from exc
-        return value
 
     @model_validator(mode="after")
     def require_values(self):
@@ -64,6 +65,19 @@ class Join(Form):
 
 class Chat(Form):
     text: str = Field(min_length=1, max_length=4000)
+
+
+class GuestTurn(Form):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=1000)
+
+
+class GuestChat(Form):
+    text: str = Field(min_length=1, max_length=1000)
+    language: Language
+    timezone: Timezone
+    elder: bool = False
+    history: list[GuestTurn] = Field(default_factory=list, max_length=4)
 
 
 class Speech(Form):

@@ -1,4 +1,4 @@
-import { familyCall } from '../shared/familyCall'
+import { familyCall } from '../shared/prompts'
 import type { Item, Me, Nudge, State } from '../shared/types'
 import { pickle, poetry, type Store } from './seed'
 
