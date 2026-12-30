@@ -6,11 +6,12 @@ from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from .ai import AIError, Sarvam
+from .ai import AIError
 from .auth import DB, User, household
 from .models import ConsentLog, Item, Nudge, Profile, Recipient, now
 from .scheduler import schedule_item
 from .schemas import Draft, ItemFields, Share
+from .usage import take_slot
 
 router = APIRouter(prefix="/items", tags=["Consent"])
 
@@ -39,7 +40,8 @@ def withdraw(db: Session, item: Item) -> None:
     db.execute(delete(Recipient).where(Recipient.item_id == item.id))
 
 
-async def publish(db: Session, item: Item, ai: Sarvam) -> None:
+async def publish(db: Session, item: Item, request: Request) -> None:
+    ai = request.app.state.ai
     if item.kind == "event" and (not item.event_time or item.event_time <= now()):
         raise HTTPException(422, "Choose a future event date and time")
     item.status = "shared"
@@ -55,7 +57,9 @@ async def publish(db: Session, item: Item, ai: Sarvam) -> None:
         target = recipient.language
         if target not in translations:
             try:
-                translations[target] = await ai.translate(item.summary, target)
+                # Sharing still works in the original language when the author's budget runs out.
+                allowed = not ai.enabled or take_slot(request, "media", item.owner_id)
+                translations[target] = await ai.translate(item.summary, target) if allowed else None
             except AIError:
                 # Preserve the original rather than guessing at a translation.
                 translations[target] = None
@@ -96,7 +100,7 @@ async def share(item_id: str, body: Share, me: User, db: DB, request: Request):
     db.add_all(Recipient(item_id=item.id, user_id=user_id) for user_id in audience)
     audit(db, item, me, "share")
     if me.id == item.subject_id:
-        await publish(db, item, request.app.state.ai)
+        await publish(db, item, request)
     return {"status": item.status}
 
 
@@ -134,7 +138,7 @@ async def consent(
 
     audit(db, item, me, action)
     if action == "approve":
-        await publish(db, item, request.app.state.ai)
+        await publish(db, item, request)
     else:
         withdraw(db, item)
         item.status = "revoked" if action == "revoke" else "private"

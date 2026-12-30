@@ -311,6 +311,60 @@ async def test_after_event_and_overnight_checkin(api, app):
         assert db.scalar(checkin).delivered_at == morning
 
 
+async def test_shared_login_uses_one_budget_separate_from_other_users_and_guests(
+    api, app, monkeypatch
+):
+    from app.ai import Reply
+
+    settings = app.state.settings
+    settings.demo_mode = False
+    settings.guest_chat_per_hour = settings.account_chat_per_hour = 1
+    settings.account_media_per_hour = 1
+    identity = AsyncMock(return_value={"id": "tester"})
+    monkeypatch.setattr(auth, "authenticated_user", identity)
+    clock = [100.0]
+    monkeypatch.setattr("app.usage.monotonic", lambda: clock[0])
+    app.state.ai = AsyncMock(enabled=True)
+    app.state.ai.chat.return_value = Reply(reply="Hello")
+    body = {"text": "Hello"}
+    await api("chat", data=body, method="POST")
+    # Switching a demo header cannot change the verified account's allowance.
+    await api("chat", user="dad", data=body, method="POST", status=429)
+    await api("demo/chat", data=body | {"language": "en", "timezone": "UTC"}, method="POST")
+    identity.return_value = {"id": "another"}
+    await api("chat", data=body, method="POST")
+    identity.return_value = {"id": "tester"}
+    await api("chat", data=body, method="POST", status=429)
+    assert app.state.ai.chat.await_count == 3
+    clock[0] += 3601
+    await api("chat", data=body, method="POST")
+    assert set(app.state.usage) == {("tester", "chat")}
+
+
+async def test_missing_translation_budget_still_delivers_approved_summary(api, app, monkeypatch):
+    app.state.settings.demo_mode = False
+    app.state.settings.account_media_per_hour = 0
+    app.state.ai = AsyncMock(enabled=True)
+    identity = AsyncMock(return_value={"id": "sender"})
+    monkeypatch.setattr(auth, "authenticated_user", identity)
+    await api("families", data={"name": "Test family", "relation": "Son"}, method="POST")
+    code = (await api("invites", method="POST"))["code"]
+    identity.return_value = {"id": "recipient"}
+    await api("join", data={"code": code, "relation": "Dad"}, method="POST")
+    await api(
+        "me", data={"language": "hi", "quiet_start": "00:00", "quiet_end": "00:00"}, method="PATCH"
+    )
+    identity.return_value = {"id": "sender"}
+    fields = {"summary": "Old photos", "subject_id": "sender"}
+    pk = (await api("items", data=fields | {"kind": "memory"}, method="POST"))["id"]
+    await api(f"items/{pk}/share", data=fields | {"recipient_ids": ["recipient"]}, method="POST")
+    await api("speak", data={"text": "Hello"}, method="POST", status=429)
+    app.state.ai.translate.assert_not_awaited()
+    app.state.ai.speak.assert_not_awaited()
+    identity.return_value = {"id": "recipient"}
+    assert "Old photos" in (await api())["inbox"][0]["text"]
+
+
 async def test_guest_media_is_stateless_and_separately_limited(api, app):
     app.state.settings.demo_mode = False
     app.state.ai = AsyncMock(enabled=True)

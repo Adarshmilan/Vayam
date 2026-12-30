@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from .auth import User
 from .database import Settings
-from .guest_limits import reserve
+from .usage import reserve
 
 router = APIRouter(tags=["Live voice"])
 
@@ -18,13 +18,14 @@ async def voice_session(request: Request, me: User):
     settings = request.app.state.settings
     if me.demo or not settings.voice_enabled:
         raise HTTPException(403, "Live voice is unavailable.")
+    reserve(request, "calls", me.id)
     return await issue_session(settings)
 
 
 @router.get("/demo/voice/orgs/vayam/workspaces/vayam/apps/vayam/url")
 async def guest_voice(request: Request):
     settings = request.app.state.settings
-    reserve(request, "calls", settings.guest_calls_per_hour if settings.voice_enabled else 0)
+    reserve(request, "calls")
     return await issue_session(settings)
 
 

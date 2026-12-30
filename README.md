@@ -59,7 +59,7 @@ For the seven sample profiles, use **Try demo account**. To test the email and p
 | --- | --- |
 | `arpankumarpandaar7@gmail.com` | `12345678` |
 
-**Everyone using this login can see and change the same data.** Use fictional details only. Keep real family invitations, phone numbers and private conversations out of this account. Sign out when finished.
+**Everyone using this login can see and change the same data.** Use fictional details only. Keep real family invitations, phone numbers and private conversations out of this account. Sign out when finished. Testers share this account’s [Sarvam allowance](docs/SETUP.md#signed-in-accounts). The seven-profile demo has a separate allowance.
 
 ## Using Vayam with your family
 

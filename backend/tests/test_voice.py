@@ -60,6 +60,7 @@ def test_voice_proxy(tmp_path):
                     200, json={"url": "http://bad", "reference_id": "test"}, request=upstream
                 )
                 assert (await client.request("GET", PATH)).status_code == 502
+                assert (await client.request("GET", PATH)).status_code == 429
                 guest = PATH.replace("/api/", "/api/demo/")
                 assert (await client.request("GET", guest)).status_code == 503
                 settings.guest_calls_per_hour = 1

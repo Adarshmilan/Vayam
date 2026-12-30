@@ -81,6 +81,12 @@ The connected demo uses separate routes under `/api/demo/` for chat, dictation, 
 
 These limits apply across guests in one server process. They reset on restart. Each setting defaults to zero outside Docker. Set any limit to zero to disable that feature. The standalone offline APK never calls Sarvam. Connected guest requests consume credits. A two-minute timer ends calls in the app. Configure a provider-side duration or spending limit as well, since a client timer cannot enforce a billing cap. See [live voice setup](../backend/VOICE_AGENTS.md).
 
+### Signed-in accounts
+
+Each verified account has its own hourly allowance. The defaults are 60 chat messages (`ACCOUNT_CHAT_PER_HOUR`), 90 media requests (`ACCOUNT_MEDIA_PER_HOUR`) and six call starts (`ACCOUNT_CALLS_PER_HOUR`). The same per-minute limits apply as in the table above. All testers using one shared login draw from one allowance. Separate signed-in users and guests keep their own allowances.
+
+Translation counts against the author's media allowance once per target language. If the allowance runs out, approved updates still go through in their original language. These in-memory limits reset on restart and do not cap call length or total spending across accounts.
+
 ## Find the code
 
 | To change | Start here |

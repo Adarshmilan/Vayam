@@ -7,7 +7,6 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .auth import DB, User, household
-from .guest_limits import reserve
 from .languages import Language
 from .models import Item, Message, Nudge, Reminder, now
 from .scheduler import schedule_reminder
@@ -21,6 +20,7 @@ from .schemas import (
     Speech,
 )
 from .seed import FAMILY
+from .usage import reserve
 
 router = APIRouter(tags=["Personal assistant"])
 
@@ -37,7 +37,7 @@ def save_reminder(db: Session, me_id: str, body: ReminderCreate) -> Reminder:
 async def guest_chat(body: GuestChat, request: Request):
     """Answer one guest turn without access to signed-in profiles or database writes."""
     state = request.app.state
-    reserve(request, "chat", state.settings.guest_chat_per_hour if state.ai.enabled else 0)
+    reserve(request, "chat")
     return await state.ai.chat(
         body.text,
         body.language,
@@ -50,6 +50,8 @@ async def guest_chat(body: GuestChat, request: Request):
 
 @router.post("/chat")
 async def chat(body: Chat, me: User, db: DB, request: Request):
+    if request.app.state.ai.enabled:
+        reserve(request, "chat", me.id)
     recent = db.scalars(
         select(Message).where(Message.user_id == me.id).order_by(Message.created_at.desc()).limit(8)
     ).all()
@@ -93,6 +95,7 @@ def clear_chat(me: User, db: DB):
 
 @router.post("/transcribe")
 async def transcribe(file: UploadFile, me: User, request: Request):
+    reserve(request, "media", me.id)
     return await transcribe_audio(file, me.language, request)
 
 
@@ -108,31 +111,27 @@ async def transcribe_audio(file: UploadFile, language: str, request: Request):
 
 @router.post("/speak")
 async def speak(body: Speech, me: User, request: Request):
+    reserve(request, "media", me.id)
     audio = await request.app.state.ai.speak(body.text, me.language)
     return Response(content=audio, media_type="audio/wav")
 
 
-def reserve_media(request: Request):
-    state = request.app.state
-    reserve(request, "media", state.settings.guest_media_per_hour if state.ai.enabled else 0)
-
-
 @router.post("/demo/transcribe")
 async def guest_transcribe(file: UploadFile, language: Language, request: Request):
-    reserve_media(request)
+    reserve(request, "media")
     return await transcribe_audio(file, language, request)
 
 
 @router.post("/demo/speak")
 async def guest_speak(body: GuestSpeech, request: Request):
-    reserve_media(request)
+    reserve(request, "media")
     audio = await request.app.state.ai.speak(body.text, body.language)
     return Response(content=audio, media_type="audio/wav")
 
 
 @router.post("/demo/translate")
 async def guest_translate(body: GuestTranslation, request: Request):
-    reserve_media(request)
+    reserve(request, "media")
     return {"text": await request.app.state.ai.translate(body.text, body.language)}
 
 
