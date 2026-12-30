@@ -2,6 +2,10 @@
 
 The built-in Imagegen tool generated fictional sample portraits and an illustration. The PNGs were converted to WebP and the contact sheet was split into four portraits. The deployed assets live in `public/images/`.
 
+## Android preview
+
+The [original Android poster](../Vayam-Android-Preview.png) shows the early offline demo. See the [README](../README.md) for current screenshots and the latest APK.
+
 ## arpan.webp
 
 Arpan supplied the conference photograph for his demo profile. The app displays the original photo as a circular avatar.
