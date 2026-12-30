@@ -1,9 +1,11 @@
 // Guest sessions stay in this tab or WebView. No Supabase account or server writes.
 import { replyToGuest } from './chat'
-import { demoStore } from '../shared/api'
+import { demoStore, guestFeatures, guestRequest } from '../shared/api'
 import type { Item, Me, Reminder } from '../shared/types'
 import { demoState } from './state'
-import { createProfile, family } from './family'
+import { createProfile, people } from './family'
+import { household, membership } from './households'
+import { translateShared } from './translations'
 import { seed, now, id, type Store } from './seed'
 
 export async function preview(
@@ -18,12 +20,18 @@ export async function preview(
   const { profiles, items } = data
   if (path === '/config') {
     // Preserve existing edits and recipients when a new demo profile is added.
-    for (const person of family) {
+    for (const person of people) {
       const current = profiles.find((p) => p.id === person.id)
       if (current) current.avatar = person.avatar
       else profiles.push(createProfile(person))
     }
-    return save({ demo: true, sarvam: false, profiles })
+    const features = guestFeatures()
+    return save({
+      demo: true,
+      sarvam: !!features.guest_media,
+      voice_agent: !!features.guest_voice,
+      profiles,
+    })
   }
   const me = profiles.find((p) => p.id === user)
   if (!me) throw new Error('Choose a demo profile.')
@@ -53,6 +61,12 @@ export async function preview(
     reminders.unshift({ id: id(), text, due_at, done: false })
   }
   if (resource === 'state') return demoState(data, me)
+  if (resource === 'speak')
+    return guestRequest('speak', { text: input.text, language: me.language }, signal)
+  if (resource === 'transcribe') return guestRequest('transcribe?language=' + me.language, body!, signal)
+  if (['families', 'invites', 'join'].includes(resource))
+    return save(membership(data, me, resource, input))
+  const members = household(data, user)?.members ?? [user]
   if (resource === 'me') {
     Object.assign(me, body)
     return save()
@@ -68,7 +82,8 @@ export async function preview(
     if (sessionStorage.getItem(demoStore) !== snapshot)
       throw new Error('Your demo changed during this reply. Please send again.')
     if (candidate?.kind === 'reminder') remind(candidate.summary, candidate.event_time)
-    else if (candidate) draft(candidate.summary, candidate.event_time, candidate.subject_id ?? user)
+    else if (candidate && (!candidate.subject_id || members.includes(candidate.subject_id)))
+      draft(candidate.summary, candidate.event_time, candidate.subject_id ?? user)
     const messages = (data.messages[user] ??= [])
     messages.push(
       { id: id(), role: 'user', text, created_at: now() },
@@ -88,22 +103,47 @@ export async function preview(
   }
   const item = items.find((i) => i.id === target)
   if (resource === 'items') {
-    if (!target)
-      return save({ id: draft(input.summary!, input.event_time ?? null, input.subject_id).id })
+    if (input.subject_id && !members.includes(input.subject_id))
+      throw Error('Choose someone in your family.')
+    if (!target) {
+      const created = draft(input.summary!, input.event_time ?? null, input.subject_id)
+      created.kind = input.kind ?? created.kind
+      return save({ id: created.id })
+    }
     if (item && (item.owner_id === user || item.subject_id === user)) {
       if (method === 'DELETE') data.items = items.filter((i) => i !== item)
       else if (action === 'share' || action === 'private') {
+        if (item.owner_id !== user || ['shared', 'pending'].includes(item.status))
+          throw Error('Withdraw sharing before editing.')
+        if (
+          action === 'share' &&
+          (!input.recipient_ids?.length ||
+            input.recipient_ids.some((r) => r === user || !members.includes(r)))
+        )
+          throw Error('Choose a relative in your family.')
         Object.assign(item, body)
         item.status = action === 'private' ? 'private' : item.subject_id === user ? 'shared' : 'pending'
-      } else if (action === 'approve' && item.subject_id === user) item.status = 'shared'
+      } else if (action === 'approve' && item.subject_id === user && item.status === 'pending')
+        item.status = 'shared'
       else {
         item.recipient_ids = []
         item.status = action === 'revoke' ? 'revoked' : 'private'
       }
+      if (data.translations) delete data.translations[item.id]
+      if (method !== 'DELETE' && item.status === 'shared') {
+        if (item.kind === 'event' && (!item.event_time || Date.parse(item.event_time) <= Date.now()))
+          throw Error('Choose a future event date and time.')
+        item.created_at = now()
+        await translateShared(data, item)
+        if (sessionStorage.getItem(demoStore) !== snapshot)
+          throw Error('Your demo changed. Please try again.')
+      }
       return save()
     }
   }
-  if (resource === 'inbox' && item) {
+  if (resource === 'inbox') {
+    const nudge = demoState(data, me).inbox.find((n) => n.id === target)
+    if (!nudge) throw Error('Notification no longer available.')
     // Reading or snoozing a shared story affects only the current profile.
     const key = user + target
     if (action === 'snooze') {
@@ -112,7 +152,11 @@ export async function preview(
       data.read = data.read.filter((id) => id !== key)
     } else if (!data.read.includes(key)) data.read.push(key)
     if (action === 'dismiss') data.hidden.push(key)
-    if (action === 'mute') me.muted_ids.push(item.subject_id)
+    if (action === 'mute' && nudge.person_id) me.muted_ids.push(nudge.person_id)
+    if (action === 'useful' || action === 'connected') {
+      data.feedback ??= {}
+      data.feedback[key] = { ...data.feedback[key], [action]: true }
+    }
     return save()
   }
   throw new Error('This feature needs the connected version of Vayam.')

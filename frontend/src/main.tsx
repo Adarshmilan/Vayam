@@ -3,7 +3,15 @@ import { Navigation, Top, currentPage, pages } from './features/Navigation'
 import { createRoot } from 'react-dom/client'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Check, ChevronsUpDown, CircleAlert, LoaderCircle, UsersRound, X } from 'lucide-react'
-import { api, initAuth, offlineDemo, previewOnly, toggleDemo, usbTest } from './shared/api'
+import {
+  api,
+  initAuth,
+  loadGuestFeatures,
+  offlineDemo,
+  previewOnly,
+  toggleDemo,
+  usbTest,
+} from './shared/api'
 import { Data, describe, type Dialog, type Page, type Translator } from './shared/context'
 import type { Config, State } from './shared/types'
 import { Brand } from './shared/ui'
@@ -226,6 +234,33 @@ function App() {
   const [config, setConfig] = useState<Config>()
   const [error, setError] = useState('')
   const [user, setUser] = useState<string>()
+  useEffect(() => {
+    if (!offlineDemo || previewOnly || !config) return
+    const controller = new AbortController()
+    const sync = () => {
+      void loadGuestFeatures(controller.signal)
+        .then((features) => {
+          if (!controller.signal.aborted)
+            setConfig(
+              (current) =>
+                current && {
+                  ...current,
+                  sarvam: !!features.guest_media,
+                  voice_agent: !!features.guest_voice,
+                },
+            )
+        })
+        .catch(() => {}) // Offline examples still work.
+    }
+    sync()
+    window.addEventListener('online', sync)
+    window.addEventListener('offline', sync)
+    return () => {
+      controller.abort()
+      window.removeEventListener('online', sync)
+      window.removeEventListener('offline', sync)
+    }
+  }, [Boolean(config)])
   useEffect(() => {
     let unsubscribe: (() => void) | undefined
     // A sleeping host can take a minute to answer. Keep the local demo available.

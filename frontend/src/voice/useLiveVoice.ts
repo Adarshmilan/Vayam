@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ConversationAgent, InteractionConfig } from '@sarvam/voice-agents-sdk/browser'
-import { initAuth } from '../shared/api'
+import { initAuth, offlineDemo } from '../shared/api'
 import { calls } from '../i18n/calls'
 import { languages, speechLanguage, type Language } from '../i18n/languages'
 
@@ -48,12 +48,17 @@ export function useLiveVoice(language: Language) {
     setPhase('connecting')
     call.timer = window.setTimeout(fail, 30000)
     try {
-      const [sdk, auth] = await Promise.all([import('@sarvam/voice-agents-sdk/browser'), initAuth()])
-      const {
-        data: { session },
-      } = await auth.auth.getSession()
+      const sdk = await import('@sarvam/voice-agents-sdk/browser')
+      const headers: Record<string, string> = {}
+      if (!offlineDemo) {
+        const {
+          data: { session },
+        } = await (await initAuth()).auth.getSession()
+        if (!session) throw new Error()
+        headers.Authorization = 'Bearer ' + session.access_token
+      }
       if (!fresh()) return
-      if (!session || !window.isSecureContext || !navigator.mediaDevices) throw new Error()
+      if (!window.isSecureContext || !navigator.mediaDevices) throw new Error()
       // Permission prompts can outlive a cancelled connection. Close any late stream.
       class CallAudio extends sdk.BrowserAudioInterface {
         override async start(
@@ -64,6 +69,10 @@ export function useLiveVoice(language: Language) {
             await super.start(input)
             if (fresh()) {
               window.clearTimeout(call.timer)
+              if (offlineDemo)
+                call.timer = window.setTimeout(() => {
+                  if (fresh()) finish()
+                }, 120000)
               setPhase('live')
             }
           } catch {
@@ -77,8 +86,8 @@ export function useLiveVoice(language: Language) {
       const voiceName = languages[speechLanguage(language)][1]
       const agent = new sdk.ConversationAgent({
         apiKey: '',
-        baseUrl: (import.meta.env.VITE_API_BASE || '/api') + '/voice/',
-        customHeaders: { Authorization: 'Bearer ' + session.access_token },
+        baseUrl: (import.meta.env.VITE_API_BASE || '/api') + (offlineDemo ? '/demo/voice/' : '/voice/'),
+        customHeaders: headers,
         config: {
           // Fixed proxy aliases. Only FastAPI knows the actual workspace and app.
           org_id: 'vayam',

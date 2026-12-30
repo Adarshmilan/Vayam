@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Config } from './types'
 
 let supabase: SupabaseClient | undefined
+let capabilities: Pick<Config, 'guest_voice' | 'guest_media'> | undefined
 
 export async function initAuth() {
   if (supabase) return supabase
@@ -23,8 +25,13 @@ export const demoStore = 'vayam:preview-v2'
 export function toggleDemo() {
   sessionStorage.removeItem(demoStore)
   sessionStorage.removeItem(userKey)
-  if (offlineDemo) sessionStorage.removeItem('vayam:mode')
-  else sessionStorage.setItem('vayam:mode', 'demo')
+  if (offlineDemo) {
+    sessionStorage.removeItem('vayam:features')
+    sessionStorage.removeItem('vayam:mode')
+  } else {
+    sessionStorage.setItem('vayam:mode', 'demo')
+    if (capabilities) sessionStorage.setItem('vayam:features', JSON.stringify(capabilities))
+  }
   window.location.replace(window.location.pathname)
 }
 
@@ -55,12 +62,38 @@ export async function api<T = void>(
       headers.set('X-Demo-User', profile)
     }
   }
-  return request<T>(path, method, headers, body, signal)
+  const result = await request<T>(path, method, headers, body, signal)
+  if (path === '/config') {
+    const { guest_media, guest_voice } = result as Config
+    capabilities = { guest_media, guest_voice }
+  }
+  return result
 }
 
-// Guest messages never inherit sign-in tokens or a demo profile header.
-export function guestChat<T>(body: object, signal?: AbortSignal) {
-  return request<T>('/demo/chat', 'POST', new Headers(), body, signal)
+// Guest requests never inherit sign-in tokens or a demo profile header.
+export function guestRequest<T>(path: string, body: object, signal?: AbortSignal) {
+  return request<T>('/demo/' + path, 'POST', new Headers(), body, signal)
+}
+
+// A guest can enter while the API is waking up. Discover voice without blocking the local demo.
+export async function loadGuestFeatures(signal: AbortSignal) {
+  if (!sessionStorage.getItem('vayam:features')) {
+    const { guest_media, guest_voice } = await request<Config>(
+      '/config',
+      'GET',
+      new Headers(),
+      undefined,
+      signal,
+    )
+    if (!signal.aborted && sessionStorage.getItem('vayam:mode') === 'demo')
+      sessionStorage.setItem('vayam:features', JSON.stringify({ guest_media, guest_voice }))
+  }
+  return guestFeatures()
+}
+
+export function guestFeatures(): Pick<Config, 'guest_voice' | 'guest_media'> {
+  if (previewOnly || !navigator.onLine) return {}
+  return JSON.parse(sessionStorage.getItem('vayam:features') ?? '{}')
 }
 
 async function request<T>(

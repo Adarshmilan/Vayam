@@ -311,6 +311,32 @@ async def test_after_event_and_overnight_checkin(api, app):
         assert db.scalar(checkin).delivered_at == morning
 
 
+async def test_guest_media_is_stateless_and_separately_limited(api, app):
+    app.state.settings.demo_mode = False
+    app.state.ai = AsyncMock(enabled=True)
+    app.state.ai.translate.return_value = "नमस्ते"
+    app.state.ai.speak.return_value = b"RIFF"
+    app.state.ai.transcribe.return_value = "Hello"
+    body = {"language": "hi", "text": "Hello"}
+    await api("demo/translate", data=body, method="POST", status=503)
+    app.state.settings.guest_media_per_hour = 3
+    assert (await api("config"))["guest_media"]
+    await api("demo/translate", data=body | {"language": "xyz"}, method="POST", status=422)
+    await api("speak", data={"text": "hello"}, method="POST", status=401)
+    assert (await api("demo/translate", data=body, method="POST"))["text"] == "नमस्ते"
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test/api/demo/"
+    ) as client:
+        assert (await client.post("speak", json=body)).content == b"RIFF"
+        transcript = await client.post(
+            "transcribe?language=en", files={"file": ("test.wav", b"fake", "audio/wav")}
+        )
+        assert transcript.json() == {"text": "Hello"}
+    app.state.ai.transcribe.assert_awaited_once_with(b"fake", "audio/wav", "en")
+    await api("demo/translate", data=body, method="POST", status=429)
+    app.state.ai.translate.assert_awaited_once_with("Hello", "hi")
+
+
 async def test_guest_chat_has_no_account_or_database_access(api, app):
     from app.ai import Reply
 

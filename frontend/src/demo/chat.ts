@@ -1,4 +1,4 @@
-import { guestChat, previewOnly } from '../shared/api'
+import { guestRequest, previewOnly } from '../shared/api'
 import { day, familyCall, memory, reminder } from '../shared/prompts'
 import type { Me, Message } from '../shared/types'
 import { future } from './seed'
@@ -54,7 +54,8 @@ export async function replyToGuest(
     throw new Error('Use a sample prompt in this offline build or open the connected app.')
 
   // Send only this profile's recent turns, never the session store or family records.
-  return guestChat<Reply>(
+  return guestRequest<Reply>(
+    'chat',
     {
       text,
       language: me.language,

@@ -3,11 +3,15 @@ import { createProfile, family } from './family'
 
 export type Store = {
   profiles: Me[]
+  households?: { id: string; name: string; members: string[] }[]
+  invites?: { code: string; household: string; expires: number }[]
+  translations?: Record<string, Record<string, string>>
   items: Item[]
   messages: Record<string, Message[]>
   reminders: Record<string, Reminder[]>
   hidden: string[]
   read: string[]
+  feedback?: Record<string, { useful?: boolean; connected?: boolean }>
   snoozedUntil?: Record<string, number>
 }
 export const now = () => new Date().toISOString()
@@ -51,6 +55,10 @@ export function seed(): Store {
     ],
     messages: {},
     reminders: {
+      grandpa: [{ id: id(), text: 'पुरानी तस्वीरें ढूँढें', due_at: future(9), done: false }],
+      arpan: [{ id: id(), text: 'Visit Grandpa with the photo album', due_at: future(15), done: false }],
+      dad: [{ id: id(), text: 'Pick up mangoes', due_at: future(9), done: false }],
+      mom: [{ id: id(), text: 'Pack the pottery tools', due_at: future(14, 3), done: false }],
       adarsh: [
         { id: id(), text: 'Call Grandpa', due_at: future(18), done: false },
         { id: id(), text: 'Scan the old family photos', due_at: future(11, 2), done: false },

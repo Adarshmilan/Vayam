@@ -4,7 +4,7 @@ The Assistant has two separate speech paths. Dictation lets you review a message
 
 ## Configure a connected deployment
 
-1. Use the signed-in configuration in [.env.example](.env.example). Set `DEMO_MODE=false`, configure Supabase and use a database separate from the local demo. Configure the matching frontend Supabase URL and publishable key. The offline APK preview and demo profiles do not get access to live calls.
+1. Use the signed-in configuration in [.env.example](.env.example). Set `DEMO_MODE=false`, configure Supabase and use a database separate from the local demo. Configure the matching frontend Supabase URL and publishable key. Connected guest calls require a positive `GUEST_CALLS_PER_HOUR` limit. The standalone offline APK cannot start calls.
 2. In Sarvam Voice Agents, create an agent, choose a speaker and enable Bengali, English, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu. Commit the version and make sure the active agent uses it. Use a conversation-only agent with no outbound actions, tools or webhooks. Review the provider's recording and retention settings before inviting testers.
 3. Add the following values to the backend's ignored `.env` or server secrets. Use a key authorized for that agent's workspace. Never paste keys into chat, the frontend or Git.
 
@@ -30,6 +30,6 @@ For a quick check, try one call in Bengali, end it, switch to Gujarati and start
 
 ## Data flow
 
-The [Sarvam Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) requests a single-use WebSocket URL through FastAPI. The backend checks the signed-in user and uses a fixed agent from server settings. The browser connects directly to Sarvam with a random per-call identifier and a language preference. No chat history or family contact details are supplied by Vayam. Speech is processed by Sarvam under your workspace policies.
+The [Sarvam Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) requests a single-use WebSocket URL through FastAPI. The authenticated route verifies the signed-in user. A separate guest route [limits session starts](../docs/SETUP.md#guest-text-chat). Both use the fixed agent from server settings. The browser connects directly to Sarvam with a random per-call identifier and a language preference. No chat history or family contact details are supplied by Vayam. Speech is processed by Sarvam under your workspace policies.
 
 The tests use mock responses and synthetic audio. They do not establish that your workspace, billing or published agent is ready.

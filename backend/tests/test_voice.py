@@ -60,8 +60,17 @@ def test_voice_proxy(tmp_path):
                     200, json={"url": "http://bad", "reference_id": "test"}, request=upstream
                 )
                 assert (await client.request("GET", PATH)).status_code == 502
+                guest = PATH.replace("/api/", "/api/demo/")
+                assert (await client.request("GET", guest)).status_code == 503
+                settings.guest_calls_per_hour = 1
+                get.return_value = httpx.Response(200, json=signed, request=upstream)
+                app.dependency_overrides.clear()
+                assert (await client.request("GET", guest)).json() == signed
+                assert (await client.request("GET", guest)).status_code == 429
+                assert (await client.request("GET", PATH)).status_code == 401
+                app.dependency_overrides[current_user] = lambda: Profile(id="member", demo=False)
                 settings.sarvam_voice_app_id = None
                 assert (await client.request("GET", PATH)).status_code == 403
-                assert get.await_count == 2
+                assert get.await_count == 3
 
     asyncio.run(run())

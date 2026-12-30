@@ -61,7 +61,7 @@ function Wave() {
 export default function Assistant({ initialText, voiceOpen }: AssistantProps) {
   const { state, config, refresh, show, t } = useApp()
   const { sarvam } = config
-  const liveVoice = !config.demo && config.voice_agent
+  const liveVoice = config.voice_agent
   const { me, messages } = state
   const hi = me.language === 'hi'
   const [text, setText] = useState(initialText ?? '')

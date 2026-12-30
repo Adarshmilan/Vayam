@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { offlineDemo } from '../shared/api'
 import { calls } from '../i18n/calls'
 import type { Language } from '../i18n/languages'
 import { useLiveVoice } from '../voice/useLiveVoice'
@@ -38,6 +39,13 @@ export function LiveVoice({ language, disabled, onOpen }: Props) {
       >
         <h2>{copy.title}</h2>
         <p>{copy.notice}</p>
+        {offlineDemo && (
+          <p>
+            {language === 'hi'
+              ? 'डेमो कॉल 2 मिनट तक चलती है।'
+              : 'Demo calls last up to 2 minutes. Use fictional details.'}
+          </p>
+        )}
         {language === 'bho' && <p>आवाज हिन्दी में बा।</p>}
         <p role="status">{status}</p>
         <div className="live-actions">

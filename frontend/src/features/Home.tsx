@@ -36,7 +36,6 @@ export function Home() {
     show,
     t,
   } = useApp()
-  // In the offline demo the fourth slot belongs to a relative instead of Invite.
   const others = members.filter((p) => p.id !== me.id)
   const upcoming = [
     ...items
@@ -94,7 +93,7 @@ export function Home() {
           <section>
             <Section title={t('My family', 'मेरा परिवार')} page="family" />
             <div className="card family-preview">
-              {(offlineDemo ? others : others.slice(0, 3)).map((person) => (
+              {others.slice(0, offlineDemo ? 4 : 3).map((person) => (
                 <button
                   className="face"
                   key={person.id}
@@ -104,7 +103,7 @@ export function Home() {
                   <span className="truncate">{person.name}</span>
                 </button>
               ))}
-              {family && !offlineDemo && (
+              {family && (
                 <button className="face add-face" onClick={() => show({ kind: 'invite' })}>
                   <span className="add-ring">
                     <Plus size={23} />

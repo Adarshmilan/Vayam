@@ -21,6 +21,8 @@ export interface Config {
   demo: boolean
   sarvam: boolean
   voice_agent?: boolean
+  guest_media?: boolean
+  guest_voice?: boolean
   profiles: Member[]
 }
 export interface Message {

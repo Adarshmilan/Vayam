@@ -9,16 +9,23 @@ export const family = [
   { id: 'arpan', name: 'Arpan', relation: 'Son', avatar: 'arpan' },
 ]
 
-export function createProfile(person: (typeof family)[number]): Me {
+export const people = [
+  ...family,
+  { id: 'priya', name: 'Priya', relation: 'Member', avatar: null },
+  { id: 'arjun', name: 'Arjun', relation: 'Member', avatar: null },
+]
+
+export function createProfile(person: (typeof people)[number]): Me {
   return {
     ...person,
-    phone: null,
+    phone: '+91000000000' + (people.indexOf(person) + 1),
     language: person.id === 'grandpa' ? 'hi' : 'en',
     elder: person.id === 'grandpa',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     muted_ids: [],
-    quiet_start: '22:00',
-    quiet_end: '07:00',
+    // Deliver immediately during a walkthrough unless the tester chooses quiet hours.
+    quiet_start: '00:00',
+    quiet_end: '00:00',
     checkins: false,
     checkin_time: '10:00',
   }

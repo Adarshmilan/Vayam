@@ -71,7 +71,7 @@ test('Arpan has a separate inbox and can snooze without changing Adarsh’s view
   await page.setViewportSize({ width: 360, height: 780 })
   await page.route('**/api/config', (route) => route.fulfill({ json: signedInConfig }))
   await page.goto('/')
-  await page.getByRole('button', { name: /Try demo account.*5 sample profiles/ }).click()
+  await page.getByRole('button', { name: /Try demo account.*7 sample profiles/ }).click()
   await expect(page.locator('.family-preview')).toContainText('Arpan')
   const switchTo = async (name: string) => {
     await page.getByRole('button', { name: 'Switch demo profile' }).click()
@@ -95,6 +95,46 @@ test('Arpan has a separate inbox and can snooze without changing Adarsh’s view
   await page.reload()
   await expect(options).toBeVisible()
 })
+test('guest codes work once, within this session, without sharing past family stories', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.route('**/api/config', (route) => route.fulfill({ json: signedInConfig }))
+  await page.goto('/')
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  async function switchTo(name: string) {
+    await click('Switch demo profile')
+    await dialog.getByRole('button', { name: new RegExp(name) }).click()
+    await expect(page.getByRole('heading', { name: new RegExp(name) })).toBeVisible()
+  }
+  await page.getByRole('button', { name: /Try demo account/ }).click()
+  await click('Invite')
+  await click('Generate invite code')
+  const code = await dialog.locator('output').innerText()
+  await click('Close')
+  for (const name of ['Priya', 'Arjun']) {
+    await switchTo(name)
+    await expect(page.locator('.nudge')).toHaveCount(0)
+    await click('Create or join a family')
+    await click('Join family')
+    await dialog.getByLabel('Invite code').fill(code)
+    await dialog.getByLabel('Your role').fill('Cousin')
+    await dialog.locator('form button').click()
+    if (name === 'Priya') {
+      await expect(page.getByRole('heading', { name: 'The Sharma family' })).toBeVisible()
+      await click('Home')
+      await expect(page.locator('.nudge')).toHaveCount(0)
+    }
+  }
+  await expect(page.getByText(/Invite code expired or invalid/)).toBeVisible()
+  await dialog.getByRole('button', { name: 'Create family' }).click()
+  await dialog.getByLabel('Family name').fill('Kapoor')
+  await dialog.locator('form button').click()
+  await expect(page.getByRole('heading', { name: 'Kapoor' })).toBeVisible()
+  await expect(page.getByText('Adarsh')).toHaveCount(0)
+})
+
 test('guest mode still opens when the backend is unreachable', async ({ page }) => {
   await page.route('**/api/config', (route) => route.abort())
   await page.goto('/')

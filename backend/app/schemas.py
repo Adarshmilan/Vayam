@@ -84,6 +84,15 @@ class Speech(Form):
     text: str = Field(min_length=1, max_length=2000)
 
 
+class GuestSpeech(Speech):
+    language: Language
+
+
+class GuestTranslation(Form):
+    text: Summary
+    language: Language
+
+
 class ItemFields(Form):
     summary: Summary
     subject_id: Name
@@ -160,6 +169,8 @@ class PublicConfig(BaseModel):
     demo: bool
     sarvam: bool
     voice_agent: bool
+    guest_media: bool
+    guest_voice: bool
     profiles: list[Member]
 
 

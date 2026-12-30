@@ -43,12 +43,10 @@ export function Family() {
       <div>
         <div className="toolbar">
           <h2>{family.name}</h2>
-          {!offlineDemo && (
-            <button className="btn primary" onClick={() => show({ kind: 'invite' })}>
-              <UserRoundPlus size={18} />
-              {t('Invite member', 'आमंत्रित करें')}
-            </button>
-          )}
+          <button className="btn primary" onClick={() => show({ kind: 'invite' })}>
+            <UserRoundPlus size={18} />
+            {t('Invite member', 'आमंत्रित करें')}
+          </button>
         </div>
         <div className="people">
           {members.map((m) => (
@@ -175,10 +173,15 @@ function Invite() {
   return (
     <Modal title={t('Invite a family member', 'परिवार में आमंत्रित करें')}>
       <p>
-        {t(
-          'Send this single-use code privately. It expires in 48 hours. The recipient can enter it under My family → Join family.',
-          'निजी रूप से कोड भेजें। यह 48 घंटे में एक बार इस्तेमाल किया जा सकता है। मेरा परिवार में इसे दर्ज करें।',
-        )}
+        {offlineDemo
+          ? t(
+              'Demo codes work once for 48 hours in this session. Switch to a free profile like Priya or Arjun, then open My family → Create or join a family → Join family.',
+              'यह डेमो कोड इसी सत्र में 48 घंटे में एक बार चलेगा। प्रिया या अर्जुन की प्रोफ़ाइल से परिवार में जुड़ें।',
+            )
+          : t(
+              'Send this single-use code privately. It expires in 48 hours. The recipient can enter it under My family → Join family.',
+              'निजी रूप से कोड भेजें। यह 48 घंटे में एक बार इस्तेमाल किया जा सकता है। मेरा परिवार में इसे दर्ज करें।',
+            )}
       </p>
       <InlineError error={error} />
       {code ? (
@@ -222,10 +225,15 @@ function Account() {
     >
       {config.demo && (
         <p className="hint">
-          {t(
-            'Choose a fictional profile to see what each person can see.',
-            'परिवार के किसी सदस्य की डेमो प्रोफ़ाइल चुनें।',
-          )}
+          {offlineDemo
+            ? t(
+                'Switch views to see who received an update. Priya and Arjun start without a family and can create or join one.',
+                'प्रिया और अर्जुन की प्रोफ़ाइल से नया परिवार बनाएँ या उसमें जुड़ें।',
+              )
+            : t(
+                'Choose a fictional profile to see what each person can see.',
+                'परिवार के किसी सदस्य की डेमो प्रोफ़ाइल चुनें।',
+              )}
         </p>
       )}
       <div className="menu-list">

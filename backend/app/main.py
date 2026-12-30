@@ -37,7 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Vayam", lifespan=lifespan)
     app.state.settings = settings
     app.state.ai = Sarvam(settings.sarvam_api_key)
-    app.state.guest_requests = []
+    app.state.guest_requests = {}
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[origin.strip() for origin in settings.allowed_origins.split(",")],

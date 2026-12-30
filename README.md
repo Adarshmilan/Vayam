@@ -4,7 +4,7 @@
 
 On the web or Android, tell Vayam’s AI assistant about a memory or an upcoming plan. Review the short summary it drafts and choose which relatives to share it with. Each person gets a conversation starter in their preferred language. Your original chat stays private from your family.
 
-[**Open Vayam**](https://vayam.onrender.com/) · [**Android v1.6 preview**](https://github.com/Adarshmilan/Vayam/releases/download/v1.6-preview/Vayam-Android.apk) · [**15-second walkthrough**](docs/media/family-demo.mp4)
+[**Open Vayam**](https://vayam.onrender.com/) · [**Android v1.7 preview**](https://github.com/Adarshmilan/Vayam/releases/download/v1.7-preview/Vayam-Android.apk) · [**15-second walkthrough**](docs/media/family-demo.mp4)
 
 ## One photo, two languages
 
@@ -24,7 +24,7 @@ When they meet on their usual video calling app, Grandpa has a story to tell.
 
 ## Try both sides of the conversation
 
-Open the [website](https://vayam.onrender.com/) or Android app and choose **Try demo account**. You can switch between five sample profiles without signing up or using a microphone. The free web server may take a minute to wake up.
+Open the [website](https://vayam.onrender.com/) or Android app and choose **Try demo account**. You can switch between seven sample profiles without signing up or using a microphone. The free web server may take a minute to wake up.
 
 1. **Make a private draft.** As Adarsh, tap **Type instead → Family video call** and send the example unchanged.
 2. **Choose the audience.** Tap **Review sharing**, check the date and time, select only **Grandpa**, then tap **Share with selected**.
@@ -38,6 +38,18 @@ To take the plan back, switch to **Adarsh**, open **Privacy** (under **More** on
 As Adarsh, tap **Type instead** and ask “What can I ask Grandpa about the place he grew up?” Then follow up with “Can you make that more playful?”
 
 Custom demo chat needs an internet connection and has a shared usage limit. Vayam sends your question and up to four recent messages from that profile to Sarvam. **Use fictional details.** The four unedited examples run locally, so you can still try the sharing flow when chat is busy. **Exit demo** clears the sample session on your device.
+
+### Explore the rest of the demo
+
+| Try this | What to do |
+| --- | --- |
+| Have a live conversation | Open **Assistant → Live voice → Start call** and allow microphone access. Change the profile language before the next call to hear a different greeting. Demo calls end after two minutes in the app. |
+| Speak and listen | Tap **Talk to assistant**, record a short thought, then review the transcript before sending it. Tap **Listen** on a reply or a suggestion. |
+| Start another family | Switch to **Priya**, open **My family → Create or join a family**, and create one. Choose **Invite member**, copy the code and switch to **Arjun** to join. Codes only work once in the same demo session. |
+| Try a reminder | Set a reminder a few minutes ahead. Keep the demo open and check the bell after it’s due. Check-ins and quiet hours are in Settings. |
+| Call or text a relative | Open a sample contact and enter a one-time number you control. Vayam opens your phone or messaging app for you to decide whether to send. |
+
+The connected demo uses Sarvam for voice, custom chat and translation of approved summaries. It shares [usage limits](docs/SETUP.md#guest-text-chat) across visitors. The sample family stays in this browser tab or app session. Use separate signed-in accounts to invite people on other devices.
 
 ## Using Vayam with your family
 
@@ -55,7 +67,7 @@ Sign up and open **My family → Create or join a family**. Create a family, the
 | Send a message | [Sarvam 105B](backend/app/ai.py) or 105B Conversations in elder mode | A reply and an optional draft. The [backend](backend/app/ai_assistant.py) checks the time and who the draft is about. |
 | Share across languages | [Mayura v1](backend/app/ai.py) | The approved summary in the recipient’s language, with the original as fallback |
 | Tap Listen | [Bulbul v4 Flash](backend/app/ai.py) | Spoken audio for the selected text |
-| Start a live AI call after signing in | [Sarvam Voice Agents](backend/VOICE_AGENTS.md) | A separate conversation with the AI in the saved language. Calls don’t create shared stories or reminders. |
+| Start a live AI call | [Sarvam Voice Agents](backend/VOICE_AGENTS.md) | A separate conversation with the AI in the saved language. Calls don’t create shared stories or reminders. |
 
 Vayam offers [12 profile languages](docs/SETUP.md#choose-a-language). Live voice requires a configured agent with the language enabled. Bhojpuri uses Hindi for speech and translation. The built-in demo examples use English and Hindi. [See what Vayam sends to Sarvam](backend/SARVAM.md).
 

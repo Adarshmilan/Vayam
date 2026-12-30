@@ -71,7 +71,15 @@ Open [the local health check](http://127.0.0.1:5173/api/health) to confirm the r
 
 The connected web and Android demo can use `POST /api/demo/chat` without a login. It accepts a message of up to 1,000 characters, the selected language, time zone, elder mode and up to four recent messages from that demo profile. Sarvam processes this text. The endpoint has no database access. Proposals stay local and require the same sharing review as sample prompts.
 
-The Docker image enables up to 60 guest requests per hour and 10 per minute, shared by all visitors in one server process. These requests consume Sarvam credits. The counters reset on restart. Set `GUEST_CHAT_PER_HOUR=0` to disable the endpoint or choose a lower cap. For local development outside Docker it defaults to zero. A live chat needs the server's `SARVAM_API_KEY`. The standalone offline APK never sends guest chat requests.
+The connected demo uses separate routes under `/api/demo/` for chat, dictation, playback, translation and voice calls. No guest request needs a Supabase token or writes to the family database. Only approved summaries go to translation. The four unchanged examples still work locally. Demo invitations expire after 48 hours or on exit and can only be redeemed in the same tab or Android session.
+
+| Docker setting | Hourly limit | Per minute |
+| --- | ---: | ---: |
+| `GUEST_CHAT_PER_HOUR` | 60 messages | 10 |
+| `GUEST_MEDIA_PER_HOUR` | 90 total transcriptions, audio replies and translations | 10 |
+| `GUEST_CALLS_PER_HOUR` | 6 call starts | 2 |
+
+These limits apply across guests in one server process. They reset on restart. Each setting defaults to zero outside Docker. Set any limit to zero to disable that feature. The standalone offline APK never calls Sarvam. Connected guest requests consume credits. A two-minute timer ends calls in the app. Configure a provider-side duration or spending limit as well, since a client timer cannot enforce a billing cap. See [live voice setup](../backend/VOICE_AGENTS.md).
 
 ## Find the code
 

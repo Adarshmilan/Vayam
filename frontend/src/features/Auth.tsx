@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, Download, Eye, EyeOff } from 'lucide-react'
-import { family } from '../demo/family'
+import { family, people } from '../demo/family'
 import { initAuth, toggleDemo, usbTest } from '../shared/api'
 import { describe } from '../shared/context'
 import { Avatar, Brand, InlineError } from '../shared/ui'
@@ -159,7 +159,7 @@ export function Auth({
               ))}
             </span>
             <span>
-              Try demo account<small>{family.length} sample profiles · No login</small>
+              Try demo account<small>{people.length} sample profiles · No login</small>
             </span>
             <ArrowRight size={18} />
           </button>
@@ -167,9 +167,9 @@ export function Auth({
             window.location.hostname === 'vayam.onrender.com' && (
               <a
                 className="android-download"
-                href="https://github.com/Adarshmilan/Vayam/releases/download/v1.6-preview/Vayam-Android.apk"
+                href="https://github.com/Adarshmilan/Vayam/releases/download/v1.7-preview/Vayam-Android.apk"
               >
-                <Download size={16} aria-hidden="true" /> Download Android APK · v1.6 preview
+                <Download size={16} aria-hidden="true" /> Download Android APK · v1.7 preview
               </a>
             )}
         </section>

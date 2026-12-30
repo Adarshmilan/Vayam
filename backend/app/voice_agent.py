@@ -1,4 +1,4 @@
-"""Exchange the server's workspace key for a single authenticated voice session."""
+"""Exchange the workspace key for a signed-in or rate-limited guest session."""
 
 from urllib.parse import quote, urlsplit
 
@@ -6,6 +6,8 @@ import httpx
 from fastapi import APIRouter, HTTPException, Request
 
 from .auth import User
+from .database import Settings
+from .guest_limits import reserve
 
 router = APIRouter(tags=["Live voice"])
 
@@ -16,6 +18,17 @@ async def voice_session(request: Request, me: User):
     settings = request.app.state.settings
     if me.demo or not settings.voice_enabled:
         raise HTTPException(403, "Live voice is unavailable.")
+    return await issue_session(settings)
+
+
+@router.get("/demo/voice/orgs/vayam/workspaces/vayam/apps/vayam/url")
+async def guest_voice(request: Request):
+    settings = request.app.state.settings
+    reserve(request, "calls", settings.guest_calls_per_hour if settings.voice_enabled else 0)
+    return await issue_session(settings)
+
+
+async def issue_session(settings: Settings):
     org, workspace, app = (
         quote(value.strip(), safe="")
         for value in (

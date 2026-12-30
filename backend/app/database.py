@@ -20,6 +20,8 @@ class Settings(BaseSettings):
 
     demo_mode: bool = True
     guest_chat_per_hour: int = Field(0, ge=0)
+    guest_media_per_hour: int = Field(0, ge=0)
+    guest_calls_per_hour: int = Field(0, ge=0)
     database_url: str = Field("sqlite:///./family.db", repr=False)
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     sarvam_api_key: str | None = Field(None, repr=False)

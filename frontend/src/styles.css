@@ -575,6 +575,7 @@ main {
 }
 .family-preview {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-around;
   gap: 8px;
@@ -588,7 +589,7 @@ main {
   font-size: 0.9em;
   font-weight: 590;
   align-items: center;
-  flex: 1;
+  flex: 1 0 56px;
 }
 .face .truncate {
   max-width: 100%;

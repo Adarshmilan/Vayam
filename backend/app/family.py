@@ -37,6 +37,10 @@ def config(request: Request, db: DB):
         "demo": demo,
         "sarvam": request.app.state.ai.enabled,
         "voice_agent": request.app.state.settings.voice_enabled,
+        "guest_media": request.app.state.ai.enabled
+        and request.app.state.settings.guest_media_per_hour > 0,
+        "guest_voice": request.app.state.settings.voice_enabled
+        and request.app.state.settings.guest_calls_per_hour > 0,
         "profiles": [Member.model_validate(p) for p in profiles],
     }
 

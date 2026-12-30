@@ -1,6 +1,5 @@
 """Private conversations, voice and reminders."""
 
-from time import monotonic
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
@@ -8,9 +7,19 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .auth import DB, User, household
+from .guest_limits import reserve
+from .languages import Language
 from .models import Item, Message, Nudge, Reminder, now
 from .scheduler import schedule_reminder
-from .schemas import Chat, GuestChat, ReminderCreate, ReminderUpdate, Speech
+from .schemas import (
+    Chat,
+    GuestChat,
+    GuestSpeech,
+    GuestTranslation,
+    ReminderCreate,
+    ReminderUpdate,
+    Speech,
+)
 from .seed import FAMILY
 
 router = APIRouter(tags=["Personal assistant"])
@@ -28,17 +37,7 @@ def save_reminder(db: Session, me_id: str, body: ReminderCreate) -> Reminder:
 async def guest_chat(body: GuestChat, request: Request):
     """Answer one guest turn without access to signed-in profiles or database writes."""
     state = request.app.state
-    limit = state.settings.guest_chat_per_hour
-    if not limit or not state.ai.enabled:
-        raise HTTPException(503, "Demo chat is offline. Try a sample prompt.")
-
-    # The hosted app uses one worker. Reserve a slot before awaiting the provider.
-    clock = monotonic()
-    starts = state.guest_requests
-    starts[:] = [t for t in starts if t > clock - 3600]
-    if len(starts) >= limit or sum(t > clock - 60 for t in starts) >= 10:
-        raise HTTPException(429, "Demo chat is busy. Try a sample prompt or come back later.")
-    starts.append(clock)
+    reserve(request, "chat", state.settings.guest_chat_per_hour if state.ai.enabled else 0)
     return await state.ai.chat(
         body.text,
         body.language,
@@ -94,12 +93,16 @@ def clear_chat(me: User, db: DB):
 
 @router.post("/transcribe")
 async def transcribe(file: UploadFile, me: User, request: Request):
+    return await transcribe_audio(file, me.language, request)
+
+
+async def transcribe_audio(file: UploadFile, language: str, request: Request):
     limit = 8 * 1024 * 1024
     audio = await file.read(limit + 1)
     await file.close()
     if len(audio) > limit:
         raise HTTPException(413, "Please use a shorter recording")
-    text = await request.app.state.ai.transcribe(audio, file.content_type or "", me.language)
+    text = await request.app.state.ai.transcribe(audio, file.content_type or "", language)
     return {"text": text}
 
 
@@ -107,6 +110,30 @@ async def transcribe(file: UploadFile, me: User, request: Request):
 async def speak(body: Speech, me: User, request: Request):
     audio = await request.app.state.ai.speak(body.text, me.language)
     return Response(content=audio, media_type="audio/wav")
+
+
+def reserve_media(request: Request):
+    state = request.app.state
+    reserve(request, "media", state.settings.guest_media_per_hour if state.ai.enabled else 0)
+
+
+@router.post("/demo/transcribe")
+async def guest_transcribe(file: UploadFile, language: Language, request: Request):
+    reserve_media(request)
+    return await transcribe_audio(file, language, request)
+
+
+@router.post("/demo/speak")
+async def guest_speak(body: GuestSpeech, request: Request):
+    reserve_media(request)
+    audio = await request.app.state.ai.speak(body.text, body.language)
+    return Response(content=audio, media_type="audio/wav")
+
+
+@router.post("/demo/translate")
+async def guest_translate(body: GuestTranslation, request: Request):
+    reserve_media(request)
+    return {"text": await request.app.state.ai.translate(body.text, body.language)}
 
 
 @router.post("/reminders")
