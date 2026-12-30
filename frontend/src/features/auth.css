@@ -1,8 +1,21 @@
 .auth-page {
+  position: relative;
+  isolation: isolate;
   min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: 28px;
+}
+.auth-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.86;
+  background: url('/images/terrace-hills.svg') center / 100% 100% no-repeat;
+}
+:root[data-theme='dark'] .auth-page::before {
+  opacity: 0.18;
 }
 .auth-panel {
   width: min(1030px, 100%);
@@ -12,7 +25,9 @@
   border: 1px solid var(--line);
   border-radius: 28px;
   background: var(--paper);
-  box-shadow: 0 18px 64px #35310c0c;
+  box-shadow:
+    0 18px 64px #4534181a,
+    0 3px 12px #45341808;
 }
 .auth-scene {
   background: #ffead6;
@@ -152,6 +167,10 @@
 @media (max-width: 850px) {
   .auth-page {
     padding: 16px;
+  }
+  .auth-page::before {
+    background-position: 8% center;
+    background-size: max(100%, 145dvh, 960px) 100%;
   }
   .auth-panel {
     width: min(440px, 100%);

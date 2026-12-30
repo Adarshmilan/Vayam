@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#fff6e9"/>
+      <stop offset=".42" stop-color="#ffecd6"/>
+      <stop offset=".68" stop-color="#ffd9b4"/>
+    </linearGradient>
+    <linearGradient id="ridge" x2=".2" y2="1">
+      <stop stop-color="#9fac8c"/>
+      <stop offset="1" stop-color="#dce0c4"/>
+    </linearGradient>
+    <linearGradient id="leaf" x2="1" y2=".6">
+      <stop stop-color="#739077"/>
+      <stop offset="1" stop-color="#c7c88d"/>
+    </linearGradient>
+    <g id="sprig" fill="url(#leaf)">
+      <path d="M0 0Q70 5 145 49" stroke="#84906c" stroke-width="2" fill="none"/>
+      <path d="M14 2Q46-44 98-24Q56 4 14 2M39 7Q33 47 71 78Q74 29 39 7M69 15Q112-9 146 10Q114 26 69 15M88 22Q76 60 120 93Q118 49 88 22M119 35Q168 34 187 72Q148 67 119 35"/>
+    </g>
+    <path id="bird" d="M0 0Q9-2 15 6Q19-3 31-5Q20 0 16 10Q10 2 0 0Z"/>
+    <path id="grove" d="M0 0v-10q6-14 18-11q9-19 27-12q26-24 43 6q17-2 20 13q28-16 37 6q17-5 24 8v32H0Z"/>
+  </defs>
+
+  <path fill="url(#sky)" d="M0 0h1600v900H0z"/>
+  <g fill="#fffaf1" opacity=".55">
+    <path d="M0 313q54-3 72 26q42-21 79 12l87 9H0zM1270 249l122-12q27-23 57-14q38-51 97-14q38-12 54-8v48z"/>
+    <path d="M1330 408l93-14q52-38 106 3l55 11zM0 426q69-8 108 14l173 11H0z"/>
+  </g>
+  <g fill="#987553" opacity=".62">
+    <use href="#bird" transform="translate(1432 339) rotate(9) scale(.78)"/>
+    <use href="#bird" transform="translate(1474 308) rotate(-6)"/>
+    <use href="#bird" transform="translate(1530 324) rotate(16) scale(.63)"/>
+    <use href="#bird" transform="translate(95 399) rotate(-5) scale(.57)"/>
+    <use href="#bird" transform="translate(124 412) rotate(7) scale(.4)"/>
+  </g>
+
+  <!-- The far hills fade into the warm sky behind the terrace. -->
+  <path fill="#f5c8a5" d="M0 506Q66 490 119 525T250 542T720 600L1240 590C1380 594 1417 480 1518 504L1600 518V900H0Z"/>
+  <path fill="#e5bb98" d="M0 615C142 615 155 516 317 561L1048 620Q1340 523 1410 576Q1535 505 1600 485V900H0Z"/>
+  <path fill="#d7bd96" d="M0 545C134 562 172 660 305 657L1088 649C1290 582 1390 514 1497 584Q1543 614 1600 616V900H0Z"/>
+  <g fill="#b4b797">
+    <use href="#grove" transform="translate(-38 668) rotate(-11)"/>
+    <use href="#grove" transform="translate(87 645) rotate(-4) scale(.75)"/>
+    <use href="#grove" transform="translate(1466 615) rotate(-10) scale(.95)"/>
+    <path d="M0 661Q218 606 363 655L1151 729C1359 729 1450 588 1600 582V900H0Z"/>
+  </g>
+  <path fill="url(#ridge)" d="M0 610C170 656 196 751 410 777L1017 778Q1340 544 1600 699V900H0Z"/>
+  <g fill="#88a18c">
+    <use href="#grove" transform="translate(-38 761) rotate(5) scale(1.35)"/>
+    <use href="#grove" transform="translate(1400 807) rotate(-18) scale(1.45)"/>
+    <path d="M0 743C163 746 239 850 550 865L1012 878Q1425 830 1600 702V900H0Z"/>
+  </g>
+  <path fill="#749481" d="M0 844Q143 796 311 861T880 871Q1410 827 1600 776V900H0Z"/>
+
+  <!-- Branches frame the card without placing detail under the form. -->
+  <g opacity=".64">
+    <path d="M-20 25Q91 60 143 47T355-5M-15 43Q33 73 65 154" stroke="#93946b" stroke-width="5" fill="none"/>
+    <use href="#sprig" transform="translate(-25 46) rotate(52) scale(1.3)"/>
+    <use href="#sprig" transform="translate(55 45) rotate(18) scale(1.15)"/>
+    <use href="#sprig" transform="translate(135 49) rotate(-13) scale(.94)"/>
+    <use href="#sprig" transform="translate(237 16) rotate(-16) scale(.86)"/>
+  </g>
+  <g opacity=".65">
+    <use href="#sprig" transform="translate(1610 864) rotate(216) scale(1.44)"/>
+    <use href="#sprig" transform="translate(1605 923) rotate(178) scale(1.55)"/>
+    <use href="#sprig" transform="translate(1610 747) rotate(229) scale(1.12)"/>
+  </g>
+</svg>
