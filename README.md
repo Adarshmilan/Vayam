@@ -1,50 +1,69 @@
 # Vayam
 
-**A family companion that helps you find a reason to call.**
+**Vayam helps families find something meaningful to talk about, even when they speak different languages.**
 
-Grandpa used to write poetry in college. Does he still remember a line? Vayam turns moments like this into questions a family member can ask, in a language they’re comfortable with. The person telling the story chooses what to share and who gets to see it.
+On the web or Android, tell Vayam’s AI assistant about a memory or an upcoming plan. Review the short summary it drafts and choose which relatives to share it with. Each person gets a conversation starter in their preferred language. Your original chat stays private from your family.
 
 [**Open Vayam**](https://vayam.onrender.com/) · [**Android v1.6 preview**](https://github.com/Adarshmilan/Vayam/releases/download/v1.6-preview/Vayam-Android.apk) · [**15-second walkthrough**](docs/media/family-demo.mp4)
 
 ## One photo, two languages
 
-Try it on your phone or in a browser. Choose **Try demo account**. No signup or microphone needed. The free web server may take a minute to wake up.
+Adarsh wants to hear a story he’s never heard before. He writes in English, “I have a family video call tomorrow at 10 AM. Everyone will bring an old photo.” He shares the plan with Grandpa alone.
 
-| 1 · Adarsh makes a plan | 2 · He chooses Grandpa | 3 · Grandpa gets a question |
+Grandpa opens Vayam and sees the time and a suggestion in Hindi.
+
+> Adarsh को किसी पुरानी तस्वीर की कहानी सुनाएँ।
+>
+> Tell Adarsh the story behind an old photo.
+
+When they meet on their usual video calling app, Grandpa has a story to tell.
+
+| 1 · Adarsh makes a plan | 2 · He chooses Grandpa | 3 · Grandpa gets a suggestion |
 | :---: | :---: | :---: |
 | ![Private chat about bringing old photos to a family video call](docs/media/draft.png) | ![Review showing the date, time and only Grandpa selected](docs/media/review.png) | ![Grandpa’s Hindi inbox suggests telling Adarsh the story behind a photo](docs/media/grandpa.png) |
 
-1. As **Adarsh**, tap **Type instead → Family video call** and send the example. The draft is still private.
-2. Tap **Review sharing**. Check the time, select **Grandpa** alone and tap **Share with selected**.
-3. Go to **Home → Switch demo profile → Grandpa**. He sees the plan in Hindi and a suggestion to tell Adarsh the story behind an old photo. The original chat stays with Adarsh.
-4. Switch to **Arpan**. He didn’t get the update. Switch back to Adarsh, open **Privacy** under **More** on mobile and revoke sharing. Check Grandpa’s inbox again.
+## Try both sides of the conversation
 
-**Try an original question.** Type “What can I ask Grandpa about the place he grew up?” Then ask “Can you make that more playful?” No login is needed for demo text chat.
+Open the [website](https://vayam.onrender.com/) or Android app and choose **Try demo account**. You can switch between five sample profiles without signing up or using a microphone. The free web server may take a minute to wake up.
 
-The connected demo sends custom messages and up to four recent turns from the selected profile to Sarvam through Vayam. Use fictional details. The four built-in examples work offline. History and drafts stay in the browser tab or Android session and **Exit demo** clears them. Sign in for live voice calls and cross-device sync.
+1. **Make a private draft.** As Adarsh, tap **Type instead → Family video call** and send the example unchanged.
+2. **Choose the audience.** Tap **Review sharing**, check the date and time, select only **Grandpa**, then tap **Share with selected**.
+3. **See Grandpa’s side.** Go to **Home → Switch demo profile → Grandpa**. Look for the Hindi suggestion on his home screen.
+4. **Check who can see it.** Tap **डेमो प्रोफ़ाइल बदलें** (Switch demo profile) and choose **Arpan**. He can’t see the plan because Adarsh chose only Grandpa.
 
-## What crosses the family boundary?
+To take the plan back, switch to **Adarsh**, open **Privacy** (under **More** on mobile), select the video call and tap **Revoke sharing**. Grandpa’s suggestion disappears. This can’t undo what he’s already read.
 
-- **A private conversation** can produce a proposed event, memory or personal reminder. Reminders stay private.
-- **A reviewed summary** goes only to the selected relatives. If Adarsh writes a story about Mom, she can approve or decline it before Dad sees it.
-- **A suggestion** gives someone a way to start a conversation. They decide whether to call or text. Vayam doesn’t host the family video call or automatically contact anyone.
-- **Revoking** removes future access in Vayam. It can’t undo what someone has already read.
+### Try your own question
+
+As Adarsh, tap **Type instead** and ask “What can I ask Grandpa about the place he grew up?” Then follow up with “Can you make that more playful?”
+
+Custom demo chat needs an internet connection and has a shared usage limit. Vayam sends your question and up to four recent messages from that profile to Sarvam. **Use fictional details.** The four unedited examples run locally, so you can still try the sharing flow when chat is busy. **Exit demo** clears the sample session on your device.
+
+## Using Vayam with your family
+
+Sign up and open **My family → Create or join a family**. Create a family, then choose **Invite member** to generate a one-time code. Each relative joins with their own account and can choose a language. Signed-in accounts sync across devices.
+
+- **Memories and plans** stay private until you review the summary and choose recipients. If you mark a story as being about Mom, she can approve or decline it before Dad sees it.
+- **Personal reminders** stay in your account. Notifications appear inside Vayam and may arrive late if the free server is asleep.
+- **Calls and texts** are up to you. Vayam can open your phone or messaging app. It never contacts relatives automatically.
 
 ## How Sarvam powers the connected app
 
 | When you… | Vayam uses | What comes back |
 | --- | --- | --- |
-| Speak a thought | [Saaras](backend/app/ai.py) | A transcript you can correct before sending |
-| Send a message | [Sarvam 105B](backend/app/ai.py) or its conversations model in elder mode | A reply and an optional draft. [Backend checks](backend/app/ai_assistant.py) validate the time and subject. |
-| Share across languages | [Mayura](backend/app/ai.py) | The approved summary in the recipient’s language, with the original as fallback |
-| Tap Listen | [Bulbul](backend/app/ai.py) | Spoken audio for the selected text |
-| Start a live AI call | [Sarvam Voice Agents](backend/VOICE_AGENTS.md) | A separate conversation with a greeting in the saved language. Calls don’t create shared stories or reminders. |
+| Dictate a message | [Saaras v4](backend/app/ai.py) | A transcript you can correct before sending |
+| Send a message | [Sarvam 105B](backend/app/ai.py) or 105B Conversations in elder mode | A reply and an optional draft. The [backend](backend/app/ai_assistant.py) checks the time and who the draft is about. |
+| Share across languages | [Mayura v1](backend/app/ai.py) | The approved summary in the recipient’s language, with the original as fallback |
+| Tap Listen | [Bulbul v4 Flash](backend/app/ai.py) | Spoken audio for the selected text |
+| Start a live AI call after signing in | [Sarvam Voice Agents](backend/VOICE_AGENTS.md) | A separate conversation with the AI in the saved language. Calls don’t create shared stories or reminders. |
 
-The app offers 12 profile languages. Live voice requires the corresponding language enabled on the agent. Bhojpuri uses Hindi for speech and translation. The offline examples use English and Hindi. [Data sent to Sarvam](backend/SARVAM.md) · [Language guide](docs/SETUP.md#choose-a-language)
+Vayam offers [12 profile languages](docs/SETUP.md#choose-a-language). Live voice requires a configured agent with the language enabled. Bhojpuri uses Hindi for speech and translation. The built-in demo examples use English and Hindi. [See what Vayam sends to Sarvam](backend/SARVAM.md).
 
 ## Run it locally
 
-Use Python 3.12+, [uv](https://docs.astral.sh/uv/) and Node.js 22.12+. A fresh checkout uses local demo profiles and SQLite. No keys required. Run these commands in separate terminals from the repository root.
+The website and Android app share a React and TypeScript interface through Capacitor. The Python API uses FastAPI. A fresh checkout starts with sample profiles and SQLite, so you can try the example prompts without API keys. The hosted app uses Supabase Auth and PostgreSQL.
+
+Install Python 3.12+, [uv](https://docs.astral.sh/uv/) and Node.js 22.12+. Run these commands in separate terminals from the repository root.
 
 **API**
 
@@ -62,6 +81,6 @@ npm ci
 npm run dev
 ```
 
-Open [localhost](http://127.0.0.1:5173/). Keep the switchable local API on your own machine. For public deployments, use authenticated mode with Supabase. Free hosting can delay reminders while the server sleeps. Notifications are in-app.
+Open [localhost](http://127.0.0.1:5173/). The local demo opens directly with sample profiles. Keep it on your machine because anyone with access can switch profiles. Before deploying, [configure authentication and Sarvam](docs/SETUP.md#connect-services) and review the [guest chat limits](docs/SETUP.md#guest-text-chat).
 
 [Setup and troubleshooting](docs/SETUP.md) · [Run the tests](docs/SETUP.md#verify) · [Code map](docs/SETUP.md#find-the-code) · [Build Android](frontend/ANDROID.md) · [Deploy on Render](docs/SETUP.md#deploy-on-render)
