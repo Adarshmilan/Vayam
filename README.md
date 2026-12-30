@@ -51,6 +51,16 @@ Custom demo chat needs an internet connection and has a shared usage limit. Vaya
 
 The connected demo uses Sarvam for voice, custom chat and translation of approved summaries. It shares [usage limits](docs/SETUP.md#guest-text-chat) across visitors. The sample family stays in this browser tab or app session. Use separate signed-in accounts to invite people on other devices.
 
+### Optional shared sign-in for testers
+
+For the seven sample profiles, use **Try demo account**. To test the email and password flow, exit the demo and choose **Sign in** with this public Vayam test account.
+
+| Email | Password |
+| --- | --- |
+| `arpankumarpandaar7@gmail.com` | `12345678` |
+
+**Everyone using this login can see and change the same data.** Use fictional details only. Keep real family invitations, phone numbers and private conversations out of this account. Sign out when finished.
+
 ## Using Vayam with your family
 
 Sign up and open **My family → Create or join a family**. Create a family, then choose **Invite member** to generate a one-time code. Each relative joins with their own account and can choose a language. Signed-in accounts sync across devices.
