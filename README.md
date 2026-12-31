@@ -106,3 +106,7 @@ npm run dev
 Open [localhost](http://127.0.0.1:5173/). The local demo opens directly with sample profiles. Keep it on your machine because anyone with access can switch profiles. Before deploying, [configure authentication and Sarvam](docs/SETUP.md#connect-services) and review the [guest chat limits](docs/SETUP.md#guest-text-chat).
 
 [Setup and troubleshooting](docs/SETUP.md) · [Run the tests](docs/SETUP.md#verify) · [Code map](docs/SETUP.md#find-the-code) · [Build Android](frontend/ANDROID.md) · [Deploy on Render](docs/SETUP.md#deploy-on-render)
+
+## License
+
+Vayam is available under the [MIT License](LICENSE). Third-party dependencies retain their own licenses.

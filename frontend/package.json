@@ -2,6 +2,7 @@
   "name": "vayam",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "android:preview": "tsc --noEmit && vite build --mode preview-apk && cap sync android",
